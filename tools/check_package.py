@@ -35,6 +35,26 @@ IMMUTABLE_READONLY = re.compile(r"\bstatic\s+readonly\s+(?:int|uint|long|float|d
 def needs_statics_attribute(text: str) -> bool:
     """Static fields, auto-properties or events, except readonly primitives and strings (Unity doesn't flag those)."""
     return any(not IMMUTABLE_READONLY.match(match.group(0)) for match in ANY_STATIC.finditer(text))
+LITE_PACKAGE = "dev.bruno-fernandes.glint"
+# Files outside Git LFS stay small. Lite never uses LFS (UPM git URLs and OpenUPM don't fetch LFS objects);
+# Pro may, for the binary types its .gitattributes routes through LFS.
+NON_LFS_SIZE_BUDGET = 1024 * 1024
+LFS_RULE = re.compile(r"^\*\.(\w+)\s.*\bfilter=lfs\b", re.M)
+
+
+def git_root(path: Path) -> Path:
+    for candidate in (path, *path.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return ROOT
+
+
+def lfs_extensions(repo: Path) -> set[str]:
+    attributes = repo / ".gitattributes"
+    text = attributes.read_text(encoding="utf-8") if attributes.is_file() else ""
+    return {"." + extension.lower() for extension in LFS_RULE.findall(text)}
+
+
 INTERNAL_REFLECTION = re.compile(r"BindingFlags\.NonPublic|UnityEditorInternal|UnityEngine\.Internal|InternalsVisibleTo\(\"Unity")
 
 
@@ -52,6 +72,13 @@ def check_package(package: Path) -> list[str]:
     for dependency in manifest.get("dependencies", {}):
         if not ALLOWED_DEPENDENCY.match(dependency):
             problems.append(f"{rel(manifest_path)}: dependency {dependency} is not a Unity or Glint package (5.2.c)")
+    repo = git_root(package)
+    lfs = lfs_extensions(repo)
+    if manifest.get("name") == LITE_PACKAGE and lfs:
+        problems.append(f"{rel(repo / '.gitattributes')}: Glint Motion must not use Git LFS (UPM git installs can't fetch it)")
+    for path in package.rglob("*"):
+        if path.is_file() and path.suffix.lower() not in lfs and path.stat().st_size > NON_LFS_SIZE_BUDGET:
+            problems.append(f"{rel(path)}: over the 1 MB budget for files outside Git LFS")
     if "unity" in manifest.get("name", "").split(".")[2:]:
         problems.append(f"{rel(manifest_path)}: package name must not contain the Unity trademark (2.5.a)")
 
