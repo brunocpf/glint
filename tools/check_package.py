@@ -22,6 +22,21 @@ VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 ALLOWED_ART_LICENSES = {"CC0", "public-domain", "unity-demo", "procedural", "OFL"}
 FILE_NAMESPACE = re.compile(r"^\s*namespace\s+[\w.]+\s*;", re.M)
 NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
+# A type declaration; with block namespaces, one at column 0 sits outside every namespace (the global namespace).
+TYPE_DECLARATION = re.compile(
+    r"^(?P<indent>[ \t]*)(?:\[[^\]\n]*\]\s*)*"
+    r"(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref|file|new)\s+)*"
+    r"(?:class|struct|interface|enum|record|delegate)\s+[A-Za-z_]", re.M)
+
+
+def global_types(text: str) -> list[str]:
+    """Type declarations in the global namespace (store rule 2.5.a): any in a file with no namespace, or at column 0
+    beside block namespaces. Files with a file-scoped namespace are reported separately."""
+    if FILE_NAMESPACE.search(text):
+        return []
+    has_namespace = NAMESPACE.search(text) is not None
+    return [text[match.start():].split("\n", 1)[0].strip() for match in TYPE_DECLARATION.finditer(text)
+            if not has_namespace or match.group("indent") == ""]
 MUTABLE_STATIC = re.compile(r"\bstatic\s+(?!readonly\b|class\b|extern\b|partial\b|void\b|async\b|implicit\b|explicit\b|operator\b)(?:event\s+)?[\w.]+(?:<[^;(){}]*>)?\??(?:\[\])?\s+(?!operator\b)[A-Za-z_]\w*\s*(?:=(?![=>])[^;{}]*;|;|\{\s*get;\s*(?:private\s+|internal\s+)?set;)")
 # [AutoStaticsCleanup] alone did not reset statics on Unity 6.7 (M0 spike 7b), so it is not accepted as a reset.
 # [NoAutoStaticsCleanup] stays as an explicit opt-out marker.
@@ -118,6 +133,8 @@ def check_package(package: Path) -> list[str]:
             text = path.read_text(encoding="utf-8")
             if FILE_NAMESPACE.search(text):
                 problems.append(f"{rel(path)}: file-scoped namespace; Unity 6.7 compiles C# 9 (use a block namespace)")
+            for declaration in global_types(text):
+                problems.append(f"{rel(path)}: '{declaration}' is in the global namespace; put it in BrunoCPF.Glint (2.5.a)")
             for namespace in NAMESPACE.findall(text):
                 if not namespace.startswith("BrunoCPF.Glint"):
                     problems.append(f"{rel(path)}: namespace {namespace} is outside BrunoCPF.Glint (2.5.a)")
