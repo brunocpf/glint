@@ -42,14 +42,44 @@ namespace BrunoCPF.Glint
         private bool _inStep;
         private bool _dirty;
         private float _maxAutoStep = DefaultMaxAutoStep;
+        private float _timeScale = 1f;
 
         internal GlintClock(bool setsShaderTime)
         {
             SetsShaderTime = setsShaderTime;
         }
 
-        /// <summary>Seconds this clock has been stepped, regardless of groups. For loops and shaders.</summary>
+        /// <summary>
+        /// Seconds this clock has advanced: the sum of its step deltas times <see cref="TimeScale"/>, not counting steps
+        /// while <see cref="Paused"/>, regardless of groups. For loops, particles and shaders.
+        /// </summary>
         public double Time { get; private set; }
+
+        /// <summary>
+        /// While true, steps advance nothing: no motion, no <see cref="Time"/>, no <c>_GlintTime</c>. Everything on the clock
+        /// freezes together (tweens, keyframes, sequences, transitions, and anything that reads <see cref="Time"/>, such as
+        /// particles) and resumes where it was. <see cref="GlintGroup.Seek"/> still moves a group while the clock is paused.
+        /// </summary>
+        public bool Paused { get; set; }
+
+        /// <summary>
+        /// Multiplies every step's delta, <see cref="Time"/> included: 0.5 is half speed, 2 double. Defaults to 1. Combines
+        /// with each group's <see cref="GlintGroup.TimeScale"/>.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">GL0152: the value is negative or not finite.</exception>
+        public float TimeScale
+        {
+            get => _timeScale;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), GlintErrors.Format("GL0152", "The clock's TimeScale must be finite and zero or more."));
+                }
+
+                _timeScale = value;
+            }
+        }
 
         /// <summary>When on, motions with <see cref="Reduced.Instant"/> jump to their end state once their delay has passed.</summary>
         public bool ReducedMotion { get; set; }
@@ -106,7 +136,10 @@ namespace BrunoCPF.Glint
             return group;
         }
 
-        /// <summary>Advances every motion by <paramref name="delta"/> seconds.</summary>
+        /// <summary>
+        /// Advances every motion by <paramref name="delta"/> seconds times <see cref="TimeScale"/>; does nothing while
+        /// <see cref="Paused"/>.
+        /// </summary>
         /// <param name="delta">Seconds, zero or more.</param>
         public void Step(float delta)
         {
@@ -115,11 +148,41 @@ namespace BrunoCPF.Glint
                 throw new ArgumentOutOfRangeException(nameof(delta), GlintErrors.Format("GL0150", "Step needs a finite delta of zero or more seconds."));
             }
 
+            CheckNotInStep();
+            if (Paused)
+            {
+                return;
+            }
+
+            delta *= _timeScale;
+            foreach (GlintGroup group in _groups.Values)
+            {
+                if (!group.Paused)
+                {
+                    group.AddTime(delta * group.TimeScale);
+                }
+            }
+
+            Run(delta, null);
+        }
+
+        /// <summary>Steps only the motions of <paramref name="only"/> by <paramref name="delta"/> group seconds, ignoring pauses and scales.</summary>
+        internal void StepGroup(GlintGroup only, float delta)
+        {
+            CheckNotInStep();
+            Run(delta, only);
+        }
+
+        private void CheckNotInStep()
+        {
             if (_inStep)
             {
                 throw new InvalidOperationException(GlintErrors.Format("GL0151", "Step was called from inside a step (a motion callback). Step the clock from outside motion callbacks."));
             }
+        }
 
+        private void Run(float delta, GlintGroup? only)
+        {
             if (_dirty)
             {
                 Compact();
@@ -129,10 +192,13 @@ namespace BrunoCPF.Glint
             _stepIndex++;
             try
             {
-                Time += delta;
-                if (SetsShaderTime)
+                if (only == null)
                 {
-                    Shader.SetGlobalFloat(_shaderTimeId, ShaderTime(Time));
+                    Time += delta;
+                    if (SetsShaderTime)
+                    {
+                        Shader.SetGlobalFloat(_shaderTimeId, ShaderTime(Time));
+                    }
                 }
 
                 for (int i = 0; i < _motions.Count; i++)
@@ -145,7 +211,14 @@ namespace BrunoCPF.Glint
 
                     float scaled = delta;
                     GlintGroup? group = motion.Group;
-                    if (group != null)
+                    if (only != null)
+                    {
+                        if (group != only)
+                        {
+                            continue;
+                        }
+                    }
+                    else if (group != null)
                     {
                         if (group.Paused)
                         {
@@ -174,7 +247,10 @@ namespace BrunoCPF.Glint
             }
         }
 
-        /// <summary>Steps <paramref name="seconds"/> in frames of <paramref name="frame"/> seconds (the last one shorter if needed), as a capture does.</summary>
+        /// <summary>
+        /// Steps <paramref name="seconds"/> in frames of <paramref name="frame"/> seconds (the last one shorter if needed), as
+        /// a capture does. Each frame goes through <see cref="Step"/>, so <see cref="Paused"/> and <see cref="TimeScale"/> apply.
+        /// </summary>
         /// <param name="seconds">Total seconds.</param>
         /// <param name="frame">Frame length; defaults to 1/60 s.</param>
         public void Advance(float seconds, float frame = 1f / 60f)
@@ -191,7 +267,7 @@ namespace BrunoCPF.Glint
         }
 
         /// <summary>Steps in frames until no motion is active, for at most <paramref name="maxSeconds"/>.</summary>
-        /// <param name="maxSeconds">Upper bound; infinite loops and paused groups never settle.</param>
+        /// <param name="maxSeconds">Upper bound; infinite loops, paused groups and a paused clock never settle.</param>
         /// <param name="frame">Frame length; defaults to 1/60 s.</param>
         /// <returns>True when every motion finished within the bound.</returns>
         public bool Settle(float maxSeconds = 10f, float frame = 1f / 60f)
@@ -262,6 +338,10 @@ namespace BrunoCPF.Glint
         {
             CancelAll();
             Time = 0d;
+            foreach (GlintGroup group in _groups.Values)
+            {
+                group.ResetTime();
+            }
             if (SetsShaderTime)
             {
                 Shader.SetGlobalFloat(_shaderTimeId, 0f);
@@ -278,6 +358,16 @@ namespace BrunoCPF.Glint
             if (ReducedMotion)
             {
                 builder.Append(", reduced motion on");
+            }
+
+            if (Paused)
+            {
+                builder.Append(", paused");
+            }
+
+            if (_timeScale != 1f)
+            {
+                builder.Append(", time scale ").Append(Motion.Number(_timeScale));
             }
 
             for (int i = 0; i < _motions.Count; i++)
@@ -475,7 +565,7 @@ namespace BrunoCPF.Glint
             return false;
         }
 
-        private static void CheckFrame(float frame)
+        internal static void CheckFrame(float frame)
         {
             if (!(frame > 0f) || float.IsInfinity(frame))
             {

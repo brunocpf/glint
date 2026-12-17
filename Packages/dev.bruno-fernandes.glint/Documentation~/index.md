@@ -124,12 +124,40 @@ var battle = GlintMotion.Clock.Group("battle");
 enemy.Animate(0.4f).In(battle).Scale(1f, 1.1f);
 battle.Paused = true;            // freezes battle motion only; battle.TimeScale = 0.5f slows it
 
+GlintMotion.Clock.Paused = true;   // freezes everything on the clock (Time and _GlintTime too); resumes where it was
+GlintMotion.Clock.TimeScale = 0.5f; // slow motion for the whole clock; combines with group scales
+
 var clock = GlintClock.Manual(); // never steps by itself
 root.SetGlintClock(clock);       // motions on root and its descendants use it
 clock.Advance(0.25f);            // steps 1/60 s frames
 clock.Settle();                  // steps until nothing is active (false if something loops forever)
 Debug.Log(clock.Describe());     // plain-text list of active motions
 ```
+
+### Scrubbing a timeline
+
+A group has its own time (`group.Time`: seconds it has advanced). `Seek(time)` moves it there, even while the group
+or the clock is paused: forward, its motions play the gap in 1/60 s frames, so sequence stages and callbacks run in
+order; backward, it replays from 0 through `Rebuild`. Put a sequence in the group with `.In(group)` so everything it
+starts belongs to it.
+
+```csharp
+var intro = GlintMotion.Clock.Group("intro");
+void BuildIntro() =>
+    GlintMotion.Sequence()
+        .Then(title.Play(TitleIn, 0.6f, fill: Fill.Both))
+        .Then(() => menu.Play(MenuIn, 0.4f, fill: Fill.Both))
+        .In(intro);
+BuildIntro();
+intro.Rebuild = BuildIntro;   // lets Seek go backward
+intro.Paused = true;
+intro.Seek(slider.value);     // scrub; intro.Advance(1f / 60f) steps one frame
+```
+
+`Rebuild` must restart every motion the group had at time 0 and give each property its start value (`from` values,
+`Fill.Backwards`/`Both`), because cancelled motions keep their last values. Without `Rebuild`, seeking backward throws
+GL0162. Seeking moves only the group's motions, not `clock.Time`, so things that read the clock's time (shader time,
+particles) don't follow a seek; they do follow `clock.Paused` and `TimeScale`.
 
 Rules that make stepping exact:
 

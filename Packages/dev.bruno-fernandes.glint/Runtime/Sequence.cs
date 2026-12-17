@@ -67,6 +67,34 @@ namespace BrunoCPF.Glint
         /// <returns>This sequence.</returns>
         public Sequence With(Func<MotionHandle> start) => Add(new SequenceMotion.Item(SequenceMotion.ItemKind.Start, default, Checked(start), null, 0f), false);
 
+        /// <summary>
+        /// Runs the sequence in <paramref name="group"/>, with every motion it starts that has no group of its own (its
+        /// stages' motions and waits), so the group's pause, time scale and <see cref="GlintGroup.Seek"/> move the whole
+        /// sequence. Call it before the sequence starts (the clock's next step); motions on another clock than the group's
+        /// keep their clock.
+        /// </summary>
+        /// <param name="group">The group.</param>
+        /// <returns>This sequence.</returns>
+        /// <exception cref="ArgumentNullException">GL0160: the group is null.</exception>
+        /// <exception cref="InvalidOperationException">GL0163: the sequence has already started.</exception>
+        public Sequence In(GlintGroup group)
+        {
+            if (group == null)
+            {
+                throw new ArgumentNullException(nameof(group), GlintErrors.Format("GL0160", "In needs a group."));
+            }
+
+            if (_motion.Begun || _motion.State == MotionState.Done)
+            {
+                throw new InvalidOperationException(GlintErrors.Format("GL0163", "In must be called before the sequence starts (it starts on the clock's next step)."));
+            }
+
+            group.Clock.Adopt(_motion);
+            _motion.Group = group;
+            _motion.AdoptHeld();
+            return this;
+        }
+
         /// <summary>Runs <paramref name="callback"/> when the last stage finishes (not on cancel).</summary>
         /// <param name="callback">The callback.</param>
         /// <returns>This sequence.</returns>

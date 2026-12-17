@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Clock-wide `GlintClock.Paused` and `GlintClock.TimeScale` (error GL0152): pause or slow everything on a clock,
+  `Time` and `_GlintTime` included.
+- Scrubbing: `GlintGroup.Time`, `Seek(time)` (forward plays the gap in frames, even while paused; backward replays
+  through `GlintGroup.Rebuild`, else GL0162) and `Advance(seconds)` for frame stepping.
+- `Sequence.In(group)` puts a sequence and every motion it starts in a group, so the group pauses, scales and seeks
+  the whole sequence (GL0163 once it has started).
+
 ### Planned
 
 - A public channel-extension API, so other packages can add animatable channels that join overwrite, fill,

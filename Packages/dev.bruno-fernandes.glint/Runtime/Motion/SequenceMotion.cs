@@ -53,6 +53,7 @@ namespace BrunoCPF.Glint
                 {
                     motion.Held = true;
                     motion.Unprime();
+                    JoinGroup(motion);
                 }
             }
 
@@ -220,6 +221,31 @@ namespace BrunoCPF.Glint
             }
         }
 
+        /// <summary>Puts the motions already held for later stages in this sequence's group.</summary>
+        internal void AdoptHeld()
+        {
+            for (int s = 0; s < _stages.Count; s++)
+            {
+                List<Item> items = _stages[s];
+                for (int i = 0; i < items.Count; i++)
+                {
+                    Motion? motion = items[i].Kind == ItemKind.Handle ? items[i].Handle.Live : null;
+                    if (motion != null)
+                    {
+                        JoinGroup(motion);
+                    }
+                }
+            }
+        }
+
+        private void JoinGroup(Motion motion)
+        {
+            if (Group != null && motion.Group == null && motion.Clock == Group.Clock)
+            {
+                motion.Group = Group;
+            }
+        }
+
         private void Track(MotionHandle handle)
         {
             Motion? motion = handle.Live;
@@ -227,6 +253,8 @@ namespace BrunoCPF.Glint
             {
                 return;
             }
+
+            JoinGroup(motion);
 
             _pending++;
             _running.Add(handle);

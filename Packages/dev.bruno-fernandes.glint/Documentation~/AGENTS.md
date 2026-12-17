@@ -24,12 +24,12 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 | `MotionBuilder` (struct) | channels `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (each also to-only), `Custom(from, to, apply)`; options `Ease`, `Duration`, `Delay`, `Loop(count = -1)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete`; `Handle`, `IsActive`, `Cancel`, `Complete`, `GetAwaiter`; converts to `MotionHandle` |
 | `MotionHandle` (struct) | `IsActive`, `Cancel()`, `Complete()`, `GetAwaiter()`, `None`, `ToString()` |
 | `GlintMotion` (static) | `Clock`, `AutoStep`, `Tween(from, to, seconds, apply)`, `Wait(seconds)`, `Sequence()`, `DefaultDuration`, `Infinite` |
-| `GlintClock` | `Manual()`, `Time`, `ReducedMotion`, `SetsShaderTime`, `MaxAutoStep`, `DefaultMaxAutoStep`, `ShaderTimePeriod`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
-| `GlintGroup` | `Name`, `Clock`, `Paused`, `TimeScale`, `ActiveCount`, `CancelAll()` |
+| `GlintClock` | `Manual()`, `Time`, `Paused`, `TimeScale`, `ReducedMotion`, `SetsShaderTime`, `MaxAutoStep`, `DefaultMaxAutoStep`, `ShaderTimePeriod`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
+| `GlintGroup` | `Name`, `Clock`, `Paused`, `TimeScale`, `Time`, `Seek(time, frame = 1/60)`, `Advance(seconds, frame)`, `Rebuild` (replays for backward seeks), `ActiveCount`, `CancelAll()` |
 | `Keyframes` | `At(offset, f => f.Opacity(..).Scale(..), ease?)`, `Play(element, ...)`, `Apply(element, progress, ease?)`, static `Pulse(time, period, ease)` |
 | `KeyframeBuilder` (struct) | `Opacity`, `TranslateX`, `TranslateY`, `Translate`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` |
 | `Transition` | `new Transition(seconds, ease, apply, initial = 0)`, `Set(target, animate = true)`, `Jump(value)`, `Value`, `Target`, `IsRunning`, `Duration`, `Delay`, `Ease`, `Reduced`, `Clock`, `Group` |
-| `Sequence` | `Then(handle | seconds | Action | Func<MotionHandle>)`, `With(handle | Action | Func<MotionHandle>)`, `OnComplete`, `Cancel`, `Complete`, `IsActive`, `Handle`, `GetAwaiter`; converts to `MotionHandle` |
+| `Sequence` | `Then(handle | seconds | Action | Func<MotionHandle>)`, `With(handle | Action | Func<MotionHandle>)`, `In(group)`, `OnComplete`, `Cancel`, `Complete`, `IsActive`, `Handle`, `GetAwaiter`; converts to `MotionHandle` |
 | `Easing` (struct) | `Evaluate(t)`, `Parse(css)`, `TryParse`, `Custom(func, name)`, `Linear`, `IsLinear`; implicit from `CubicBezier` and `Steps` |
 | `CubicBezier` (struct) | `new(x1, y1, x2, y2)`, `Css(...)`, `Linear`, `Ease`, `EaseIn`, `EaseOut`, `EaseInOut`, `Evaluate(t)` |
 | `Steps` (struct), `StepPosition` | `new Steps(count, position = JumpEnd)`, `Evaluate(t)`; `JumpStart`, `JumpEnd`, `JumpNone`, `JumpBoth`, `Start`, `End` |
