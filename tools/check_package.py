@@ -23,7 +23,18 @@ ALLOWED_ART_LICENSES = {"CC0", "public-domain", "unity-demo", "procedural", "OFL
 FILE_NAMESPACE = re.compile(r"^\s*namespace\s+[\w.]+\s*;", re.M)
 NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
 MUTABLE_STATIC = re.compile(r"\bstatic\s+(?!readonly\b|class\b|extern\b|partial\b|void\b|async\b|implicit\b|explicit\b|operator\b)(?:event\s+)?[\w.]+(?:<[^;(){}]*>)?\??(?:\[\])?\s+(?!operator\b)[A-Za-z_]\w*\s*(?:=(?![=>])[^;{}]*;|;|\{\s*get;\s*(?:private\s+|internal\s+)?set;)")
-STATIC_RESET = ("SubsystemRegistration", "AutoStaticsCleanup", "NoAutoStaticsCleanup", "InitializeOnEnterPlayMode")
+# [AutoStaticsCleanup] alone did not reset statics on Unity 6.7 (M0 spike 7b), so it is not accepted as a reset.
+# [NoAutoStaticsCleanup] stays as an explicit opt-out marker.
+STATIC_RESET = ("SubsystemRegistration", "InitializeOnEnterPlayMode")
+# Unity 6.7 warns (UAL0010/UAL0013) on any type with static fields, auto-properties or events that lacks one of these.
+ANY_STATIC = re.compile(MUTABLE_STATIC.pattern.replace(r"(?!readonly\b|", r"(?:readonly\s+)?(?!", 1).replace(r"\{\s*get;\s*(?:private\s+|internal\s+)?set;)", r"\{\s*get;)"))
+STATICS_ATTRIBUTE = ("NoAutoStaticsCleanup", "AutoStaticsCleanup")
+IMMUTABLE_READONLY = re.compile(r"\bstatic\s+readonly\s+(?:int|uint|long|float|double|bool|byte|char|string|decimal|short)\b")
+
+
+def needs_statics_attribute(text: str) -> bool:
+    """Static fields, auto-properties or events, except readonly primitives and strings (Unity doesn't flag those)."""
+    return any(not IMMUTABLE_READONLY.match(match.group(0)) for match in ANY_STATIC.finditer(text))
 INTERNAL_REFLECTION = re.compile(r"BindingFlags\.NonPublic|UnityEditorInternal|UnityEngine\.Internal|InternalsVisibleTo\(\"Unity")
 
 
@@ -87,6 +98,8 @@ def check_package(package: Path) -> list[str]:
                     problems.append(f"{rel(path)}: namespace {namespace} uses the Unity trademark (2.5.a)")
             if INTERNAL_REFLECTION.search(text):
                 problems.append(f"{rel(path)}: reflection into non-public or Unity internal APIs (2.5.g)")
+            if "/Tests/" not in f"/{relative}" and needs_statics_attribute(text) and not any(k in text for k in STATICS_ATTRIBUTE):
+                problems.append(f"{rel(path)}: type with static state lacks [NoAutoStaticsCleanup] (Unity 6.7 warning UAL0010)")
             if "/Tests/" not in f"/{relative}" and MUTABLE_STATIC.search(text) and not any(k in text for k in STATIC_RESET):
                 problems.append(f"{rel(path)}: mutable static state with no reset; Domain Reload may be off (2.5.h)")
         if path.name.endswith(".asmdef"):
