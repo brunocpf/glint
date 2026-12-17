@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BrunoCPF.Glint
+{
+    /// <summary>Lifecycle of a motion on its clock.</summary>
+    internal enum MotionState
+    {
+        Pending,
+        Running,
+        Done,
+    }
+
+    /// <summary>
+    /// One running thing on a <see cref="GlintClock"/>: timing (delay, duration, iterations, direction, fill), reduced
+    /// motion, group, completion callbacks and awaiters. Subclasses write the frame for a directed iteration progress.
+    /// Instances may be pooled: <see cref="Version"/> increments when a motion finishes, so stale handles go inactive.
+    /// </summary>
+    internal abstract class Motion
+    {
+        private const double Epsilon = 1e-5;
+
+        private Action? _continuation;
+        private List<Action>? _continuations;
+        private bool _backwardsApplied;
+
+        internal GlintClock Clock { get; set; } = null!;
+
+        internal int Version { get; private set; }
+
+        internal int Id { get; set; }
+
+        internal MotionState State { get; set; }
+
+        internal bool Held { get; set; }
+
+        internal bool Begun { get; private set; }
+
+        internal int ReadyStep { get; set; }
+
+        internal double Elapsed { get; private set; }
+
+        internal float Duration { get; set; }
+
+        internal float Delay { get; set; }
+
+        internal float Iterations { get; set; } = 1f;
+
+        internal PlaybackDirection Direction { get; set; }
+
+        internal Fill Fill { get; set; }
+
+        internal Reduced Reduced { get; set; }
+
+        internal GlintGroup? Group { get; set; }
+
+        internal Action? Completed { get; set; }
+
+        internal VisualElement? Target { get; set; }
+
+        internal int Channels { get; set; }
+
+        internal virtual bool HasCustom => false;
+
+        internal virtual bool IsTimed => true;
+
+        internal abstract string Kind { get; }
+
+        internal bool FillsForwards => Fill == Fill.Forwards || Fill == Fill.Both;
+
+        internal static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+        internal void Tick(float delta)
+        {
+            Elapsed += delta;
+            bool jump = Reduced == Reduced.Instant && Clock.ReducedMotion;
+            if (Elapsed < Delay - Epsilon)
+            {
+                if (!jump && IsTimed && (Fill == Fill.Backwards || Fill == Fill.Both) && !_backwardsApplied)
+                {
+                    EnsureBegun();
+                    _backwardsApplied = true;
+                    Apply(Direct(0f, 0));
+                }
+
+                return;
+            }
+
+            EnsureBegun();
+            if (State == MotionState.Done || !IsTimed)
+            {
+                return;
+            }
+
+            double active = Elapsed - Delay;
+            double total = Duration * (double)Iterations;
+            if (jump || Duration <= 0f || active >= total - Epsilon)
+            {
+                Apply(EndProgress(active));
+                Finish(true);
+                return;
+            }
+
+            long iteration = (long)Math.Floor(active / Duration);
+            float local = (float)((active - (iteration * (double)Duration)) / Duration);
+            Apply(Direct(local, iteration));
+        }
+
+        internal void EnsureBegun()
+        {
+            if (Begun)
+            {
+                return;
+            }
+
+            Begun = true;
+            OnBegin();
+        }
+
+        internal void CompleteNow()
+        {
+            if (State == MotionState.Done)
+            {
+                return;
+            }
+
+            if (!IsTimed)
+            {
+                CompleteChildren();
+                Finish(true);
+                return;
+            }
+
+            EnsureBegun();
+            if (State == MotionState.Done)
+            {
+                return;
+            }
+
+            Apply(EndProgress(Math.Max(0d, Elapsed - Delay)));
+            Finish(true);
+        }
+
+        internal void Finish(bool completed)
+        {
+            if (State == MotionState.Done)
+            {
+                return;
+            }
+
+            State = MotionState.Done;
+            Version++;
+            Held = false;
+            Clock.OnFinished();
+            try
+            {
+                OnEnd(completed);
+            }
+            catch (Exception exception)
+            {
+                GlintLog.Exception(exception, this);
+            }
+
+            if (completed && Completed != null)
+            {
+                Action completedCallback = Completed;
+                Completed = null;
+                try
+                {
+                    completedCallback();
+                }
+                catch (Exception exception)
+                {
+                    GlintLog.Exception(exception, this);
+                }
+            }
+
+            Action? first = _continuation;
+            _continuation = null;
+            if (first != null)
+            {
+                Run(first);
+            }
+
+            if (_continuations != null)
+            {
+                for (int i = 0; i < _continuations.Count; i++)
+                {
+                    Run(_continuations[i]);
+                }
+
+                _continuations.Clear();
+            }
+        }
+
+        internal void AddContinuation(Action continuation)
+        {
+            if (_continuation == null)
+            {
+                _continuation = continuation;
+                return;
+            }
+
+            _continuations ??= new List<Action>(2);
+            _continuations.Add(continuation);
+        }
+
+        internal virtual void Recycle()
+        {
+        }
+
+        internal void Describe(StringBuilder builder)
+        {
+            builder.Append('#').Append(Id.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(Kind);
+            if (Target != null)
+            {
+                builder.Append(' ').Append(TargetName(Target));
+            }
+
+            DescribeDetails(builder);
+            if (IsTimed)
+            {
+                builder.Append(" | ").Append(Number(Duration)).Append('s');
+                if (Iterations != 1f)
+                {
+                    builder.Append(" x").Append(float.IsPositiveInfinity(Iterations) ? "infinite" : Number(Iterations));
+                }
+
+                if (Direction != PlaybackDirection.Normal)
+                {
+                    builder.Append(' ').Append(Direction.ToString().ToLowerInvariant());
+                }
+
+                if (Fill != Fill.None)
+                {
+                    builder.Append(" fill ").Append(Fill.ToString().ToLowerInvariant());
+                }
+            }
+
+            if (Delay > 0f)
+            {
+                builder.Append(" | delay ").Append(Number(Delay)).Append('s');
+            }
+
+            builder.Append(" | t=").Append(Number(Elapsed)).Append('s');
+            builder.Append(" | ").Append(Held ? "held" : State == MotionState.Pending ? "pending" : "running");
+            if (Reduced == Reduced.Keep)
+            {
+                builder.Append(" | keeps reduced");
+            }
+
+            if (Group != null)
+            {
+                builder.Append(" | group ").Append(Group.Name);
+                if (Group.Paused)
+                {
+                    builder.Append(" (paused)");
+                }
+            }
+        }
+
+        internal string DescribeLine()
+        {
+            StringBuilder builder = new StringBuilder();
+            Describe(builder);
+            return builder.ToString();
+        }
+
+        protected static string TargetName(VisualElement element) =>
+            string.IsNullOrEmpty(element.name) ? element.GetType().Name : "#" + element.name;
+
+        protected virtual void OnBegin()
+        {
+        }
+
+        protected abstract void Apply(float progress);
+
+        protected virtual void OnEnd(bool completed)
+        {
+        }
+
+        protected virtual void CompleteChildren()
+        {
+        }
+
+        protected virtual void DescribeDetails(StringBuilder builder)
+        {
+        }
+
+        /// <summary>Clears everything but <see cref="Version"/> so a pooled instance can run again.</summary>
+        protected void ResetBase()
+        {
+            State = MotionState.Pending;
+            Held = false;
+            Begun = false;
+            _backwardsApplied = false;
+            Elapsed = 0d;
+            Duration = 0f;
+            Delay = 0f;
+            Iterations = 1f;
+            Direction = PlaybackDirection.Normal;
+            Fill = Fill.None;
+            Reduced = Reduced.Instant;
+            Group = null;
+            Completed = null;
+            Target = null;
+            Channels = 0;
+            _continuation = null;
+            _continuations?.Clear();
+        }
+
+        private float EndProgress(double active)
+        {
+            if (float.IsPositiveInfinity(Iterations))
+            {
+                long current = Duration > 0f ? Math.Max(0L, (long)Math.Floor(active / Duration)) : 0L;
+                return Direct(1f, current);
+            }
+
+            long index = Math.Max(0L, (long)Math.Ceiling(Iterations) - 1L);
+            return Direct((float)(Iterations - index), index);
+        }
+
+        private float Direct(float local, long iteration)
+        {
+            bool reverse = Direction switch
+            {
+                PlaybackDirection.Reverse => true,
+                PlaybackDirection.Alternate => iteration % 2L == 1L,
+                PlaybackDirection.AlternateReverse => iteration % 2L == 0L,
+                _ => false,
+            };
+            return reverse ? 1f - local : local;
+        }
+
+        private void Run(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                GlintLog.Exception(exception, this);
+            }
+        }
+    }
+
+    /// <summary>Reports exceptions thrown by user callbacks without stopping the clock.</summary>
+    internal static class GlintLog
+    {
+        internal static void Exception(Exception exception, Motion? motion)
+        {
+            string where = motion == null ? "a motion" : motion.Kind + " #" + motion.Id.ToString(CultureInfo.InvariantCulture);
+            Debug.LogError(GlintErrors.Format("GL0199", "A callback of " + where + " threw; the clock kept running.") + "\n" + exception);
+        }
+    }
+}

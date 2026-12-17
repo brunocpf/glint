@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BrunoCPF.Glint
+{
+    /// <summary>
+    /// A deterministic, steppable clock. Every Glint motion runs on one. <see cref="Glint.Clock"/> is stepped from the
+    /// player loop in Play mode and players; <see cref="Manual"/> clocks only move when you call <see cref="Step"/>,
+    /// <see cref="Advance"/> or <see cref="Settle"/>, which makes tests and captures exact.
+    /// A motion created between steps joins the next step with that step's full delta; a motion created during a step
+    /// (in a callback) joins the step after.
+    /// </summary>
+    public sealed class GlintClock
+    {
+        /// <summary>Name of the global shader float that carries <see cref="Time"/>.</summary>
+        public const string ShaderTimeProperty = "_GlintTime";
+
+        private static readonly int _shaderTimeId = Shader.PropertyToID(ShaderTimeProperty);
+
+        private readonly List<Motion> _motions = new List<Motion>();
+        private readonly Stack<TweenMotion> _tweenPool = new Stack<TweenMotion>();
+        private readonly Stack<KeyframesMotion> _keyframesPool = new Stack<KeyframesMotion>();
+        private readonly Dictionary<string, GlintGroup> _groups = new Dictionary<string, GlintGroup>(StringComparer.Ordinal);
+        private int _stepIndex;
+        private int _joinNow;
+        private int _nextId;
+        private bool _inStep;
+        private bool _dirty;
+
+        internal GlintClock(bool setsShaderTime)
+        {
+            SetsShaderTime = setsShaderTime;
+        }
+
+        /// <summary>Seconds this clock has been stepped, regardless of groups. For loops and shaders.</summary>
+        public double Time { get; private set; }
+
+        /// <summary>When on, motions with <see cref="Reduced.Instant"/> jump to their end state once their delay has passed.</summary>
+        public bool ReducedMotion { get; set; }
+
+        /// <summary>When on, every step sets the global shader float <c>_GlintTime</c> to <see cref="Time"/>. On for <see cref="Glint.Clock"/>, off for manual clocks.</summary>
+        public bool SetsShaderTime { get; set; }
+
+        /// <summary>Motions on this clock that have not finished, including pending and held ones.</summary>
+        public int ActiveCount { get; private set; }
+
+        internal int JoinStep => _inStep ? _stepIndex - (_joinNow > 0 ? 1 : 0) : _stepIndex;
+
+        /// <summary>Creates a clock that only moves when stepped. Point elements at it with <c>root.SetGlintClock(clock)</c>.</summary>
+        /// <returns>The clock.</returns>
+        public static GlintClock Manual() => new GlintClock(false);
+
+        /// <summary>Gets or creates the named group on this clock.</summary>
+        /// <param name="name">The group name.</param>
+        /// <returns>The group.</returns>
+        public GlintGroup Group(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new ArgumentException(GlintErrors.Format("GL0160", "A group needs a non-empty name."), nameof(name));
+            }
+
+            if (!_groups.TryGetValue(name, out GlintGroup? group))
+            {
+                group = new GlintGroup(this, name);
+                _groups.Add(name, group);
+            }
+
+            return group;
+        }
+
+        /// <summary>Advances every motion by <paramref name="delta"/> seconds.</summary>
+        /// <param name="delta">Seconds, zero or more.</param>
+        public void Step(float delta)
+        {
+            if (!(delta >= 0f) || float.IsInfinity(delta))
+            {
+                throw new ArgumentOutOfRangeException(nameof(delta), GlintErrors.Format("GL0150", "Step needs a finite delta of zero or more seconds."));
+            }
+
+            if (_inStep)
+            {
+                throw new InvalidOperationException(GlintErrors.Format("GL0151", "Step was called from inside a step (a motion callback). Step the clock from outside motion callbacks."));
+            }
+
+            if (_dirty)
+            {
+                Compact();
+            }
+
+            _inStep = true;
+            _stepIndex++;
+            try
+            {
+                Time += delta;
+                if (SetsShaderTime)
+                {
+                    Shader.SetGlobalFloat(_shaderTimeId, (float)Time);
+                }
+
+                for (int i = 0; i < _motions.Count; i++)
+                {
+                    Motion motion = _motions[i];
+                    if (motion.State == MotionState.Done || motion.Held || motion.ReadyStep >= _stepIndex)
+                    {
+                        continue;
+                    }
+
+                    float scaled = delta;
+                    GlintGroup? group = motion.Group;
+                    if (group != null)
+                    {
+                        if (group.Paused)
+                        {
+                            continue;
+                        }
+
+                        scaled *= group.TimeScale;
+                    }
+
+                    motion.State = MotionState.Running;
+                    try
+                    {
+                        motion.Tick(scaled);
+                    }
+                    catch (Exception exception)
+                    {
+                        GlintLog.Exception(exception, motion);
+                        motion.Finish(false);
+                    }
+                }
+            }
+            finally
+            {
+                _inStep = false;
+                Compact();
+            }
+        }
+
+        /// <summary>Steps <paramref name="seconds"/> in frames of <paramref name="frame"/> seconds (the last one shorter if needed), as a capture does.</summary>
+        /// <param name="seconds">Total seconds.</param>
+        /// <param name="frame">Frame length; defaults to 1/60 s.</param>
+        public void Advance(float seconds, float frame = 1f / 60f)
+        {
+            CheckFrame(frame);
+            CheckTime(seconds, nameof(seconds));
+            double left = seconds;
+            while (left > 1e-6)
+            {
+                float delta = (float)Math.Min(left, frame);
+                Step(delta);
+                left -= delta;
+            }
+        }
+
+        /// <summary>Steps in frames until no motion is active, for at most <paramref name="maxSeconds"/>.</summary>
+        /// <param name="maxSeconds">Upper bound; infinite loops and paused groups never settle.</param>
+        /// <param name="frame">Frame length; defaults to 1/60 s.</param>
+        /// <returns>True when every motion finished within the bound.</returns>
+        public bool Settle(float maxSeconds = 10f, float frame = 1f / 60f)
+        {
+            CheckFrame(frame);
+            CheckTime(maxSeconds, nameof(maxSeconds));
+            double spent = 0d;
+            while (ActiveCount > 0)
+            {
+                if (spent >= maxSeconds - 1e-6)
+                {
+                    return false;
+                }
+
+                Step(frame);
+                spent += frame;
+            }
+
+            return true;
+        }
+
+        /// <summary>Tweens a value from <paramref name="from"/> to <paramref name="to"/>, calling <paramref name="apply"/> every step.</summary>
+        /// <param name="from">Start value.</param>
+        /// <param name="to">End value.</param>
+        /// <param name="duration">Seconds.</param>
+        /// <param name="apply">Receives the value.</param>
+        /// <returns>A builder for further options.</returns>
+        public MotionBuilder Tween(float from, float to, float duration, Action<float> apply)
+        {
+            if (apply == null)
+            {
+                throw new ArgumentNullException(nameof(apply), GlintErrors.Format("GL0130", "Tween needs an apply callback."));
+            }
+
+            TweenMotion motion = RentTween(duration);
+            motion.AddCustom(from, to, apply);
+            Add(motion);
+            return new MotionBuilder(motion);
+        }
+
+        /// <summary>A handle that finishes after <paramref name="seconds"/>; awaitable. Waits keep their time under reduced motion.</summary>
+        /// <param name="seconds">Seconds to wait.</param>
+        /// <returns>The handle.</returns>
+        public MotionHandle Wait(float seconds)
+        {
+            TweenMotion motion = RentTween(seconds);
+            motion.Reduced = Reduced.Keep;
+            Add(motion);
+            return new MotionHandle(motion, motion.Version);
+        }
+
+        /// <summary>Starts a sequence on this clock; see <see cref="BrunoCPF.Glint.Sequence"/>.</summary>
+        /// <returns>The sequence.</returns>
+        public Sequence Sequence() => new Sequence(this);
+
+        /// <summary>Cancels every motion on this clock.</summary>
+        public void CancelAll()
+        {
+            int count = _motions.Count;
+            for (int i = 0; i < count && i < _motions.Count; i++)
+            {
+                _motions[i].Finish(false);
+            }
+        }
+
+        /// <summary>Cancels every motion and sets <see cref="Time"/> back to zero, so a capture starts from the same state.</summary>
+        public void Reset()
+        {
+            CancelAll();
+            Time = 0d;
+            if (SetsShaderTime)
+            {
+                Shader.SetGlobalFloat(_shaderTimeId, 0f);
+            }
+        }
+
+        /// <summary>Plain text listing every active motion, one per line, for debugging and coding agents.</summary>
+        /// <returns>The description.</returns>
+        public string Describe()
+        {
+            StringBuilder builder = new StringBuilder();
+            builder.Append("GlintClock t=").Append(Motion.Number(Time)).Append("s, ")
+                .Append(ActiveCount.ToString(CultureInfo.InvariantCulture)).Append(" active");
+            if (ReducedMotion)
+            {
+                builder.Append(", reduced motion on");
+            }
+
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion motion = _motions[i];
+                if (motion.State != MotionState.Done)
+                {
+                    builder.Append('\n');
+                    motion.Describe(builder);
+                }
+            }
+
+            return builder.ToString();
+        }
+
+        internal static float CheckTime(float seconds, string name)
+        {
+            if (!(seconds >= 0f) || float.IsInfinity(seconds))
+            {
+                throw new ArgumentOutOfRangeException(name, GlintErrors.Format("GL0105", "Durations and delays must be finite and zero or more seconds."));
+            }
+
+            return seconds;
+        }
+
+        internal TweenMotion RentTween(float duration)
+        {
+            CheckTime(duration, nameof(duration));
+            TweenMotion motion = _tweenPool.Count > 0 ? _tweenPool.Pop() : new TweenMotion();
+            motion.Duration = duration;
+            motion.Ease = BrunoCPF.Glint.Ease.Out;
+            return motion;
+        }
+
+        internal KeyframesMotion RentKeyframes() => _keyframesPool.Count > 0 ? _keyframesPool.Pop() : new KeyframesMotion();
+
+        internal void ReturnTween(TweenMotion motion) => _tweenPool.Push(motion);
+
+        internal void ReturnKeyframes(KeyframesMotion motion) => _keyframesPool.Push(motion);
+
+        internal void Add(Motion motion)
+        {
+            motion.Clock = this;
+            motion.Id = ++_nextId;
+            motion.State = MotionState.Pending;
+            motion.ReadyStep = JoinStep;
+            _motions.Add(motion);
+            ActiveCount++;
+        }
+
+        /// <summary>Moves a pending motion from its clock to this one.</summary>
+        internal void Adopt(Motion motion)
+        {
+            GlintClock old = motion.Clock;
+            if (old == this)
+            {
+                return;
+            }
+
+            old._motions.Remove(motion);
+            old.ActiveCount--;
+            Add(motion);
+        }
+
+        internal void OnFinished()
+        {
+            ActiveCount--;
+            _dirty = true;
+        }
+
+        internal void BeginJoinNow() => _joinNow++;
+
+        internal void EndJoinNow() => _joinNow--;
+
+        /// <summary>Takes the channels of <paramref name="motion"/> away from older running motions on the same element; a motion left with none is cancelled.</summary>
+        internal void Overwrite(Motion motion)
+        {
+            if (motion.Target == null || motion.Channels == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion other = _motions[i];
+                if (other == motion || other.State == MotionState.Done || !other.Begun || other.Target != motion.Target || (other.Channels & motion.Channels) == 0)
+                {
+                    continue;
+                }
+
+                other.Channels &= ~motion.Channels;
+                if (other.Channels == 0 && !other.HasCustom)
+                {
+                    other.Finish(false);
+                }
+            }
+        }
+
+        internal int CountIn(GlintGroup group)
+        {
+            int count = 0;
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                if (_motions[i].Group == group && _motions[i].State != MotionState.Done)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        internal void CancelIn(GlintGroup group)
+        {
+            int count = _motions.Count;
+            for (int i = 0; i < count && i < _motions.Count; i++)
+            {
+                if (_motions[i].Group == group)
+                {
+                    _motions[i].Finish(false);
+                }
+            }
+        }
+
+        internal int Stop(VisualElement target, bool complete)
+        {
+            int stopped = 0;
+            int count = _motions.Count;
+            for (int i = 0; i < count && i < _motions.Count; i++)
+            {
+                Motion motion = _motions[i];
+                if (motion.Target != target || motion.State == MotionState.Done)
+                {
+                    continue;
+                }
+
+                stopped++;
+                if (complete)
+                {
+                    motion.CompleteNow();
+                }
+                else
+                {
+                    motion.Finish(false);
+                }
+            }
+
+            return stopped;
+        }
+
+        internal bool HasMotionOn(VisualElement target)
+        {
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                if (_motions[i].Target == target && _motions[i].State != MotionState.Done)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void CheckFrame(float frame)
+        {
+            if (!(frame > 0f) || float.IsInfinity(frame))
+            {
+                throw new ArgumentOutOfRangeException(nameof(frame), GlintErrors.Format("GL0150", "The frame length must be a finite number of seconds above zero."));
+            }
+        }
+
+        private void Compact()
+        {
+            if (_inStep)
+            {
+                return;
+            }
+
+            _dirty = false;
+            int write = 0;
+            int count = _motions.Count;
+            for (int read = 0; read < count; read++)
+            {
+                Motion motion = _motions[read];
+                if (motion.State == MotionState.Done)
+                {
+                    motion.Recycle();
+                    continue;
+                }
+
+                _motions[write++] = motion;
+            }
+
+            if (write < count)
+            {
+                _motions.RemoveRange(write, count - write);
+            }
+        }
+    }
+}

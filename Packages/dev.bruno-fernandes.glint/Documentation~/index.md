@@ -1,14 +1,158 @@
 # Glint Motion documentation
 
-Scaffold. Sections to write in M1:
+Deterministic motion for UI Toolkit. Everything lives in `using BrunoCPF.Glint;`.
 
-1. Getting started: one-line motion with the default clock.
-2. Tweens and the fluent API.
-3. Keyframes, easing (`CubicBezier`, `steps()`) and fill modes.
-4. Transitions, sequences and stagger.
-5. Clocks: the shared clock, groups, manual clocks for tests and captures.
-6. Reduced motion.
-7. Domain Reload disabled: how Glint resets its static state.
-8. Recipes: see [recipes/](recipes/).
+## 1. Getting started
+
+```csharp
+using BrunoCPF.Glint;
+
+panel.FadeIn();   // 0.2 s, Ease.Out, from 0 to 1, on the shared clock
+panel.FadeOut();  // 0.2 s, Ease.Out, from the current opacity to 0, and stays at 0
+```
+
+No setup: in Play mode and in players, `Glint.Clock` is stepped once a frame from the player loop with
+unscaled time, just before UI Toolkit repaints its panels, so motion started in `Update`, `LateUpdate` or a UI
+event shows in the same frame. In Edit mode the shared clock does not move; step a clock yourself (section 5).
+
+## 2. Tweens and the fluent API
+
+`element.Animate(seconds)` returns a `MotionBuilder`. Chain channels and options in the same statement; the
+motion starts on its clock's next step without a terminal call.
+
+```csharp
+await card.Animate(0.32f)
+    .Ease(CubicBezier.Css(0.2f, 0.8f, 0.2f, 1f))
+    .Opacity(0f, 1f)
+    .TranslateY(16f, 0f)
+    .Delay(0.05f);
+```
+
+| Channels (style written inline) | Options |
+| --- | --- |
+| `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (degrees) | `Ease`, `Duration`, `Delay`, `Loop(count = infinite)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete` |
+| Each also has a to-only form, `Opacity(1f)`, that starts from the current value | `Custom(from, to, v => ...)` animates anything |
+
+Values follow CSS: `from`/`to` are written as inline style each step. With the default `Fill.None` the inline
+values are cleared at the end so the element returns to its USS. Use `Fill.Forwards` for exits (`FadeOut` does).
+When a motion starts on an element, older motions on the same element lose the channels it drives (a motion
+left with none is cancelled), so `FadeIn` during a `FadeOut` just takes over.
+
+Value tweens need no element:
+
+```csharp
+Glint.Tween(0f, 100f, 0.5f, v => bar.style.width = Length.Percent(v)).Ease(Ease.InOut);
+```
+
+Every motion gives a `MotionHandle` (builders convert implicitly): `IsActive`, `Cancel()` (stop where it is),
+`Complete()` (jump to the end, apply fill, run `OnComplete`), and `await`. `card.StopAnimations(complete: true)`
+stops everything on an element.
+
+## 3. Keyframes, easing and fill modes
+
+```csharp
+static readonly Keyframes Pop = new Keyframes()
+    .At(0.0f, f => f.Scale(0.8f).Opacity(0f))
+    .At(0.6f, f => f.Scale(1.06f), Ease.Out)   // shapes 0.6 -> next key for the channels set here
+    .At(1.0f, f => f.Scale(1f).Opacity(1f));
+
+badge.Play(Pop, 0.4f, fill: Fill.Both);
+badge.Play(Pop, 0.4f, delay: 0.1f, iterations: Glint.Infinite, direction: PlaybackDirection.Alternate);
+```
+
+Keyframes work like CSS `@keyframes`: each channel is its own track, a track missing its 0 or 1 key uses the
+element's value when the animation starts, and the easing given to `At` applies from that key to the channel's
+next key. Segments without one use the `ease` argument of `Play` (CSS `ease` by default).
+
+Easing is one type, `Easing`, accepted everywhere:
+
+- `CubicBezier.Css(x1, y1, x2, y2)` and the CSS presets `CubicBezier.Linear/Ease/EaseIn/EaseOut/EaseInOut`.
+- `new Steps(4, StepPosition.JumpEnd)` or `Ease.Steps(4)`: CSS `steps()` with all four jump positions.
+- `Ease.Out`, `Ease.In`, `Ease.InOut` (Glint's UI defaults), the Sine/Quad/Cubic/Quart/Quint/Expo/Circ/Back
+  families, `Ease.OutBounce`, `Ease.OutElastic`, and `Easing.Custom(t => ...)`.
+- `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `"ease-in-out"`, `"steps(4, jump-end)"`, `"linear"`.
+
+Fill modes are CSS `animation-fill-mode`: `None` (clear at the end), `Forwards` (keep the last frame),
+`Backwards` (show the first frame during the delay), `Both`.
+
+`Keyframes.Pulse(clock.Time, period, ease)` gives a 0 → 1 → 0 loop value for glows and breathing effects.
+
+## 4. Transitions, sequences and stagger
+
+A `Transition` retargets from wherever the value is now:
+
+```csharp
+var hp = new Transition(0.25f, Ease.InOut, v => fill.style.width = Length.Percent(v));
+hp.Set(42f);       // animates; calling Set again mid-way continues from the current value
+hp.Jump(100f);     // no animation
+```
+
+A `Sequence` runs stages one after another. Motions passed in are held until their stage starts:
+
+```csharp
+Glint.Sequence()
+    .Then(title.FadeIn())
+    .With(subtitle.Animate(0.3f).TranslateX(-24f, 0f))
+    .Then(0.1f)                                   // pause
+    .Then(() => buttons.Play(Pop, 0.3f));         // started when reached
+```
+
+`Stagger` delays each element's motion by `index * interval` and returns a handle for the whole set:
+
+```csharp
+list.Children().Stagger(0.04f, (el, i) => el.Play(Pop, 0.3f, fill: Fill.Both));
+```
+
+Use `Fill.Backwards` or `Fill.Both` in staggers so waiting items show their first frame.
+
+## 5. Clocks and groups
+
+```csharp
+var battle = Glint.Clock.Group("battle");
+enemy.Animate(0.4f).In(battle).Scale(1f, 1.1f);
+battle.Paused = true;            // freezes battle motion only; battle.TimeScale = 0.5f slows it
+
+var clock = GlintClock.Manual(); // never steps by itself
+root.SetGlintClock(clock);       // motions on root and its descendants use it
+clock.Advance(0.25f);            // steps 1/60 s frames
+clock.Settle();                  // steps until nothing is active (false if something loops forever)
+Debug.Log(clock.Describe());     // plain-text list of active motions
+```
+
+Rules that make stepping exact:
+
+- A motion created between steps joins the next step and receives that step's whole delta, so
+  `Advance(duration)` finishes a motion of that duration.
+- A motion created during a step (in a callback or continuation) joins the step after.
+- Awaiters and `OnComplete` run on the step that finishes the motion (or immediately on `Cancel`/`Complete`).
+- `Glint.Clock` also sets the global shader float `_GlintTime` every step (`SetsShaderTime`).
+- `Glint.AutoStep = false` stops the player loop from stepping the shared clock.
+
+Elements resolve their clock when a motion is created, by walking up to the nearest `SetGlintClock`. Elements
+do not need to be attached to a panel: style writes work on detached elements.
+
+## 6. Reduced motion
+
+```csharp
+Glint.Clock.ReducedMotion = true;
+hint.Animate(1.2f).Opacity(0.4f, 1f).Loop().Reduced(Reduced.Keep);
+```
+
+With `ReducedMotion` on, motions with `Reduced.Instant` (the default) jump to their end state once their delay
+has passed; delays and `Then(seconds)` pauses keep their time so toasts still wait. `FadeIn` and `FadeOut`
+default to `Reduced.Keep`, since a plain fade is usually allowed. Wire the flag to your settings or OS
+preference.
+
+## 7. Domain Reload disabled
+
+Glint works with Enter Play Mode Options. Its static state (the shared clock, `AutoStep`, element clock
+overrides) resets in `RuntimeInitializeLoadType.SubsystemRegistration`, and the player-loop driver removes any
+earlier copy of itself before inserting, so it never runs twice.
+
+## 8. Recipes and reference
+
+- [Recipes](recipes/): toast, staggered list, number counter, HP bar with lagging trail.
+- [Error codes](errors.md).
+- [Agent guide](AGENTS.md).
 
 AI assistance: see [ai-disclosure.md](ai-disclosure.md).

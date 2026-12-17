@@ -22,8 +22,13 @@
     <Deterministic>true</Deterministic>
     <GlintPackages>$(MSBuildThisFileDirectory)../../Packages</GlintPackages>
   </PropertyGroup>
+  <!-- Unity 6.7+ ships the statics-lifecycle attributes in Unity.Scripting.dll; Unity defines UNITY_6000_7_OR_NEWER there. -->
+  <PropertyGroup Condition="Exists('$(UnityManagedDir)/Unity.Scripting.dll')">
+    <DefineConstants>$(DefineConstants);UNITY_6000_7_OR_NEWER</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(UnityManagedDir)/UnityEngine*.dll" Private="false" />
+    <Reference Include="$(UnityManagedDir)/Unity.Scripting.dll" Private="false" Condition="Exists('$(UnityManagedDir)/Unity.Scripting.dll')" />
   </ItemGroup>
   <ItemGroup Condition="'$(GlintEditor)' == 'true'">
     <Reference Include="$(UnityManagedDir)/UnityEditor*.dll" Private="false" />

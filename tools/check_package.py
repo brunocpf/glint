@@ -22,7 +22,7 @@ VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 ALLOWED_ART_LICENSES = {"CC0", "public-domain", "unity-demo", "procedural", "OFL"}
 FILE_NAMESPACE = re.compile(r"^\s*namespace\s+[\w.]+\s*;", re.M)
 NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
-MUTABLE_STATIC = re.compile(r"\bstatic\s+(?!readonly\b|class\b|extern\b|partial\b|void\b|async\b|implicit\b|explicit\b|operator\b)(?:event\s+)?[\w.]+(?:<[^;(){}]*>)?\??(?:\[\])?\s+[A-Za-z_]\w*\s*(?:=[^;{}]*;|;|\{\s*get;\s*(?:private\s+|internal\s+)?set;)")
+MUTABLE_STATIC = re.compile(r"\bstatic\s+(?!readonly\b|class\b|extern\b|partial\b|void\b|async\b|implicit\b|explicit\b|operator\b)(?:event\s+)?[\w.]+(?:<[^;(){}]*>)?\??(?:\[\])?\s+(?!operator\b)[A-Za-z_]\w*\s*(?:=(?![=>])[^;{}]*;|;|\{\s*get;\s*(?:private\s+|internal\s+)?set;)")
 STATIC_RESET = ("SubsystemRegistration", "AutoStaticsCleanup", "NoAutoStaticsCleanup", "InitializeOnEnterPlayMode")
 INTERNAL_REFLECTION = re.compile(r"BindingFlags\.NonPublic|UnityEditorInternal|UnityEngine\.Internal|InternalsVisibleTo\(\"Unity")
 

@@ -1,11 +1,39 @@
 # Glint Motion: guide for coding agents
 
-Read this before writing code that uses `dev.bruno-fernandes.glint`.
+Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespace: `using BrunoCPF.Glint;`.
 
-- One namespace: `using BrunoCPF.Glint;`. UXML: `xmlns:glint="BrunoCPF.Glint"`.
-- Names follow CSS where CSS has the concept (`Opacity`, `Translate`, `cubic-bezier`, `Fill.Both`).
-- Every motion returns a `MotionHandle`: await it, cancel it, or complete it.
-- All motion runs on a Glint clock. Tests and captures use `GlintClock.Manual()` and `Advance`.
-- Respect reduced motion; opt out per motion only where the design keeps it.
+## Rules
 
-The API is being built in milestone M1; this file grows with it.
+- Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
+- In tests and captures use `GlintClock.Manual()`, `root.SetGlintClock(clock)` and `clock.Advance(seconds)`
+  or `clock.Settle()`. The shared clock does not move in Edit mode.
+- Configure a `MotionBuilder` in the statement that creates it; it starts on the next step (GL0103 otherwise).
+- Default `Fill.None` clears inline style at the end. Use `Fill.Forwards` to keep an end state (exits).
+- Respect reduced motion: movement defaults to `Reduced.Instant`; use `Reduced.Keep` only where the design keeps it.
+- Debug with `clock.Describe()` (plain text, one active motion per line) and `handle.ToString()`.
+- Errors carry codes `GL01xx`; see [errors.md](errors.md).
+
+## API
+
+| Type | Members |
+| --- | --- |
+| `GlintExtensions` (on `VisualElement`) | `Animate(seconds)`, `FadeIn(seconds = 0.2)`, `FadeOut(seconds = 0.2)`, `Play(keyframes, duration, delay, fill, iterations, direction, ease, reduced, group)`, `StopAnimations(complete)`, `IsAnimating()`, `SetGlintClock(clock)`, `GetGlintClock()`; on `IEnumerable<VisualElement>`: `Stagger(interval, (el, i) => handle)` |
+| `MotionBuilder` (struct) | channels `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (each also to-only), `Custom(from, to, apply)`; options `Ease`, `Duration`, `Delay`, `Loop(count = -1)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete`; `Handle`, `IsActive`, `Cancel`, `Complete`, `GetAwaiter`; converts to `MotionHandle` |
+| `MotionHandle` (struct) | `IsActive`, `Cancel()`, `Complete()`, `GetAwaiter()`, `None`, `ToString()` |
+| `Glint` (static) | `Clock`, `AutoStep`, `Tween(from, to, seconds, apply)`, `Wait(seconds)`, `Sequence()`, `DefaultDuration`, `Infinite` |
+| `GlintClock` | `Manual()`, `Time`, `ReducedMotion`, `SetsShaderTime`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
+| `GlintGroup` | `Name`, `Clock`, `Paused`, `TimeScale`, `ActiveCount`, `CancelAll()` |
+| `Keyframes` | `At(offset, f => f.Opacity(..).Scale(..), ease?)`, `Play(element, ...)`, `Apply(element, progress, ease?)`, static `Pulse(time, period, ease)` |
+| `KeyframeBuilder` (struct) | `Opacity`, `TranslateX`, `TranslateY`, `Translate`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` |
+| `Transition` | `new Transition(seconds, ease, apply, initial = 0)`, `Set(target, animate = true)`, `Jump(value)`, `Value`, `Target`, `IsRunning`, `Duration`, `Delay`, `Ease`, `Reduced`, `Clock`, `Group` |
+| `Sequence` | `Then(handle | seconds | Action | Func<MotionHandle>)`, `With(handle | Action | Func<MotionHandle>)`, `OnComplete`, `Cancel`, `Complete`, `IsActive`, `Handle`, `GetAwaiter`; converts to `MotionHandle` |
+| `Easing` (struct) | `Evaluate(t)`, `Parse(css)`, `TryParse`, `Custom(func, name)`, `Linear`, `IsLinear`; implicit from `CubicBezier` and `Steps` |
+| `CubicBezier` (struct) | `new(x1, y1, x2, y2)`, `Css(...)`, `Linear`, `Ease`, `EaseIn`, `EaseOut`, `EaseInOut`, `Evaluate(t)` |
+| `Steps` (struct), `StepPosition` | `new Steps(count, position = JumpEnd)`, `Evaluate(t)`; `JumpStart`, `JumpEnd`, `JumpNone`, `JumpBoth`, `Start`, `End` |
+| `Ease` (static) | `Linear`, `Css`, `Out`, `In`, `InOut`, `In/Out/InOut` + `Sine`, `Quad`, `Cubic`, `Quart`, `Quint`, `Expo`, `Circ`, `Back`; `OutBounce`, `InBounce`, `OutElastic`; `Steps(n, position)` |
+| Enums | `Fill { None, Forwards, Backwards, Both }`, `Reduced { Instant, Keep }`, `PlaybackDirection { Normal, Reverse, Alternate, AlternateReverse }` |
+
+## Timing rules
+
+A motion created between steps joins the next step with its whole delta; one created during a step joins the
+step after. Awaiters and `OnComplete` run on the finishing step. Delays are kept under reduced motion.

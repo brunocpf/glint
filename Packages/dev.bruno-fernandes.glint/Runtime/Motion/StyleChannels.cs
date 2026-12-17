@@ -1,0 +1,126 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BrunoCPF.Glint
+{
+    /// <summary>Reads and writes the inline transform and opacity channels that Glint animates.</summary>
+    internal static class StyleChannels
+    {
+        internal const int Count = 6;
+        internal const int OpacityIndex = 0;
+        internal const int TranslateXIndex = 1;
+        internal const int TranslateYIndex = 2;
+        internal const int ScaleXIndex = 3;
+        internal const int ScaleYIndex = 4;
+        internal const int RotateIndex = 5;
+        internal const int TranslateMask = (1 << TranslateXIndex) | (1 << TranslateYIndex);
+        internal const int ScaleMask = (1 << ScaleXIndex) | (1 << ScaleYIndex);
+
+        internal static string Name(int index) => index switch
+        {
+            OpacityIndex => "opacity",
+            TranslateXIndex => "translateX",
+            TranslateYIndex => "translateY",
+            ScaleXIndex => "scaleX",
+            ScaleYIndex => "scaleY",
+            _ => "rotate",
+        };
+
+        internal static float Neutral(int index) => index == OpacityIndex || index == ScaleXIndex || index == ScaleYIndex ? 1f : 0f;
+
+        /// <summary>The value now: the inline style if set, else the resolved style.</summary>
+        internal static float Read(VisualElement element, int index)
+        {
+            IStyle style = element.style;
+            switch (index)
+            {
+                case OpacityIndex:
+                {
+                    StyleFloat inline = style.opacity;
+                    return inline.keyword == StyleKeyword.Undefined ? inline.value : element.resolvedStyle.opacity;
+                }
+
+                case TranslateXIndex:
+                case TranslateYIndex:
+                {
+                    StyleTranslate inline = style.translate;
+                    if (inline.keyword == StyleKeyword.Undefined)
+                    {
+                        return index == TranslateXIndex ? inline.value.x.value : inline.value.y.value;
+                    }
+
+                    Vector3 resolved = element.resolvedStyle.translate;
+                    return index == TranslateXIndex ? resolved.x : resolved.y;
+                }
+
+                case ScaleXIndex:
+                case ScaleYIndex:
+                {
+                    StyleScale inline = style.scale;
+                    Vector3 value = inline.keyword == StyleKeyword.Undefined ? inline.value.value : element.resolvedStyle.scale.value;
+                    return index == ScaleXIndex ? value.x : value.y;
+                }
+
+                default:
+                {
+                    StyleRotate inline = style.rotate;
+                    return inline.keyword == StyleKeyword.Undefined ? inline.value.angle.ToDegrees() : element.resolvedStyle.rotate.angle.ToDegrees();
+                }
+            }
+        }
+
+        /// <summary>Writes the channels in <paramref name="mask"/> from <paramref name="values"/> (indexed by channel).</summary>
+        internal static void Write(VisualElement element, int mask, float[] values)
+        {
+            IStyle style = element.style;
+            if ((mask & (1 << OpacityIndex)) != 0)
+            {
+                style.opacity = values[OpacityIndex];
+            }
+
+            if ((mask & TranslateMask) != 0)
+            {
+                float x = (mask & (1 << TranslateXIndex)) != 0 ? values[TranslateXIndex] : Read(element, TranslateXIndex);
+                float y = (mask & (1 << TranslateYIndex)) != 0 ? values[TranslateYIndex] : Read(element, TranslateYIndex);
+                style.translate = new Translate(new Length(x), new Length(y));
+            }
+
+            if ((mask & ScaleMask) != 0)
+            {
+                float x = (mask & (1 << ScaleXIndex)) != 0 ? values[ScaleXIndex] : Read(element, ScaleXIndex);
+                float y = (mask & (1 << ScaleYIndex)) != 0 ? values[ScaleYIndex] : Read(element, ScaleYIndex);
+                style.scale = new Scale(new Vector2(x, y));
+            }
+
+            if ((mask & (1 << RotateIndex)) != 0)
+            {
+                style.rotate = new Rotate(new Angle(values[RotateIndex], AngleUnit.Degree));
+            }
+        }
+
+        /// <summary>Clears the inline style properties behind <paramref name="mask"/>, returning them to USS.</summary>
+        internal static void Clear(VisualElement element, int mask)
+        {
+            IStyle style = element.style;
+            if ((mask & (1 << OpacityIndex)) != 0)
+            {
+                style.opacity = StyleKeyword.Null;
+            }
+
+            if ((mask & TranslateMask) != 0)
+            {
+                style.translate = StyleKeyword.Null;
+            }
+
+            if ((mask & ScaleMask) != 0)
+            {
+                style.scale = StyleKeyword.Null;
+            }
+
+            if ((mask & (1 << RotateIndex)) != 0)
+            {
+                style.rotate = StyleKeyword.Null;
+            }
+        }
+    }
+}
