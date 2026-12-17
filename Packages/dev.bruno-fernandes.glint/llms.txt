@@ -1,6 +1,6 @@
 # Glint Motion (dev.bruno-fernandes.glint)
 
-> Deterministic motion for Unity UI Toolkit. Namespace: BrunoCPF.Glint. C# 9, Unity 6000.0+, no dependencies.
+> Deterministic motion for Unity UI Toolkit. Namespace: BrunoCPF.Glint. C# 9, Unity 6000.7+, no dependencies beyond the built-in UI Toolkit module.
 
 ## Entry points
 - `element.FadeIn()` / `FadeOut()`: 0.2 s fades on the shared clock, no setup.

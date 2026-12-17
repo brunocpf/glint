@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>BrunoCPF.Glint.Samples.Gallery</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GlintPackages)/dev.bruno-fernandes.glint/Samples~/Gallery/**/*.cs" />
+    <ProjectReference Include="../BrunoCPF.Glint/BrunoCPF.Glint.csproj" />
+  </ItemGroup>
+</Project>

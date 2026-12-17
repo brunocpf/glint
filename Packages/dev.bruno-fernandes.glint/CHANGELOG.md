@@ -39,7 +39,10 @@ All notable changes to this package are documented here. The format follows
   - `StopAnimations` and `IsAnimating` cover every clock and group that ran a motion on the element.
   - Translate and scale axes end independently: a motion ending on one axis keeps the other axis of a newer
     motion. Percentage translates are read in pixels of the element's size.
-- Package scaffold: assemblies, documentation stubs and checks.
+- Gallery sample: one UXML/USS screen and a MonoBehaviour showing `FadeIn`, `Animate`, `Keyframes`, `Stagger`,
+  `Sequence` and `Transition`, with no art files.
+- Package scaffold: assemblies, documentation, checks. Requires Unity 6000.7 or newer; depends only on the built-in
+  UI Toolkit module.
 
 ### Notes on the planned API
 

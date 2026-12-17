@@ -1,0 +1,159 @@
+/* Glint Motion gallery sample. Plain USS, no art files. */
+.gallery {
+    flex-grow: 1;
+    padding: 40px 56px;
+    background-color: rgb(16, 18, 24);
+}
+
+.header {
+    margin-bottom: 24px;
+}
+
+.title {
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: rgb(236, 239, 247);
+}
+
+.subtitle {
+    font-size: 16px;
+    color: rgb(140, 148, 168);
+}
+
+.stage {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.column {
+    width: 50%;
+    padding-right: 32px;
+}
+
+.caption {
+    margin: 16px 0 8px 0;
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(122, 162, 255);
+}
+
+.card {
+    padding: 20px 24px;
+    border-radius: 14px;
+    background-color: rgb(31, 35, 48);
+    border-width: 1px;
+    border-color: rgb(52, 58, 78);
+}
+
+.card-title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(236, 239, 247);
+}
+
+.card-text {
+    font-size: 14px;
+    white-space: normal;
+    color: rgb(170, 177, 196);
+}
+
+.badges {
+    flex-direction: row;
+}
+
+.badge {
+    width: 56px;
+    height: 56px;
+    margin-right: 16px;
+    border-radius: 28px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(122, 162, 255);
+}
+
+.badge--glow {
+    background-color: rgb(255, 176, 92);
+}
+
+.badge-text {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(16, 18, 24);
+}
+
+.bar {
+    height: 14px;
+    border-radius: 7px;
+    overflow: hidden;
+    background-color: rgb(31, 35, 48);
+}
+
+.bar-trail,
+.bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+.bar-trail {
+    background-color: rgb(255, 122, 122);
+}
+
+.bar-fill {
+    background-color: rgb(108, 214, 150);
+}
+
+.bar-value {
+    margin-top: 6px;
+    font-size: 14px;
+    color: rgb(170, 177, 196);
+}
+
+.list {
+    padding: 4px 0;
+}
+
+.item {
+    height: 52px;
+    margin-bottom: 10px;
+    padding: 0 20px;
+    justify-content: center;
+    border-radius: 10px;
+    background-color: rgb(31, 35, 48);
+    border-left-width: 4px;
+    border-left-color: rgb(122, 162, 255);
+}
+
+.item-text {
+    font-size: 16px;
+    color: rgb(236, 239, 247);
+}
+
+.buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.button {
+    height: 40px;
+    margin: 0 12px 0 0;
+    padding: 0 20px;
+    border-width: 0;
+    border-radius: 8px;
+    font-size: 14px;
+    color: rgb(236, 239, 247);
+    background-color: rgb(44, 50, 68);
+}
+
+.button:hover {
+    background-color: rgb(58, 66, 90);
+}
+
+.button:active {
+    background-color: rgb(122, 162, 255);
+    color: rgb(16, 18, 24);
+}

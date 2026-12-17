@@ -1,11 +1,5 @@
 {
   "dependencies": {
-    "dev.bruno-fernandes.glint": {
-      "version": "file:dev.bruno-fernandes.glint",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
-    },
     "com.unity.ext.nunit": {
       "version": "2.1.1",
       "depth": 1,
@@ -35,6 +29,14 @@
       "dependencies": {
         "com.unity.ext.nunit": "2.1.0",
         "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
+    "dev.bruno-fernandes.glint": {
+      "version": "file:dev.bruno-fernandes.glint",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
       }
     },
     "com.unity.modules.accessibility": {

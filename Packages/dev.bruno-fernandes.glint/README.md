@@ -27,10 +27,15 @@ root.SetGlintClock(clock);
 clock.Advance(0.25f);
 ```
 
-- Requires Unity 6000.0 or newer. No dependencies.
+- Requires Unity 6000.7 (6.7) or newer, and compiles on Unity 7. Unity 6.7 is the oldest editor it has been built
+  and tested on; it may work on earlier Unity 6 releases but they are not supported. Its only dependency is the
+  built-in UI Toolkit module.
+- Shared-clock motion runs in Play mode, players and Edit mode (editor windows animate).
+- Motions on an element that leaves its panel are cancelled, as in CSS.
 - Works with Domain Reload disabled (Enter Play Mode Options).
 - Running motion allocates nothing per frame.
 - Docs: [Documentation~/index.md](Documentation~/index.md). Agents: [llms.txt](llms.txt).
+- Sample: **Gallery** (Package Manager > Samples), one screen showing each feature with no art files.
 
 Glint FX (paid) adds filters, text effects, shapes, shadows, particles, spatial
 focus and browser-matched blending on top of this exact package.

@@ -1,0 +1,14 @@
+{
+  "name": "BrunoCPF.Glint.Samples.Gallery",
+  "rootNamespace": "BrunoCPF.Glint.Samples",
+  "references": ["BrunoCPF.Glint"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -6,13 +6,14 @@ https://claude.ai/artifact/CuztCxdasDxukzBsn6ngto. The paid package lives in the
 which embeds this package unchanged.
 
 ## Targets
-- Unity 6.7 LTS is the reference editor; the package declares `"unity": "6000.0"` and must also compile on Unity 7.
+- Unity 6.7 LTS is the reference editor; the package declares `"unity": "6000.7"` (the oldest installed
+  editor it is tested on) and must also compile on Unity 7.
 - **C# 9 only** (Unity 6.x compiles nothing newer): block namespaces; no `record` types or `init` in public API, no
   `required`, `field`, collection expressions, primary constructors or extension members. .NET Standard 2.1 APIs.
-- No dependencies. Lite must never depend on Pro.
+- No dependencies beyond Unity's built-in `com.unity.modules.uielements`. Lite must never depend on Pro.
 
 ## Rules (Asset Store guidelines in brackets)
-- Everything lives in namespace `BrunoCPF.Glint` (sub-namespaces only for `Tests` and `Editor`) [2.5.a].
+- Everything lives in namespace `BrunoCPF.Glint` (sub-namespaces only for `Tests`, `Editor` and `Samples`) [2.5.a].
 - XML docs on every public member; `tools/check_build.sh` fails on CS1591.
 - Every mutable static resets with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`,
   because Domain Reload may be disabled [2.5.h]. `tools/check_package.py` flags statics without a reset.

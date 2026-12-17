@@ -1,0 +1,47 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Gallery.uss" />
+    <ui:VisualElement name="gallery" class="gallery">
+        <ui:VisualElement class="header">
+            <ui:Label text="Glint Motion" class="title" />
+            <ui:Label text="Tweens, keyframes, stagger and transitions on one steppable clock." class="subtitle" />
+        </ui:VisualElement>
+        <ui:VisualElement class="stage">
+            <ui:VisualElement class="column">
+                <ui:Label text="FadeIn / Animate" class="caption" />
+                <ui:VisualElement name="card" class="card">
+                    <ui:Label text="Card" class="card-title" />
+                    <ui:Label text="Fades in, or slides up with a cubic-bezier." class="card-text" />
+                </ui:VisualElement>
+                <ui:Label text="Keyframes" class="caption" />
+                <ui:VisualElement class="badges">
+                    <ui:VisualElement name="badge" class="badge"><ui:Label text="3" class="badge-text" /></ui:VisualElement>
+                    <ui:VisualElement name="glow" class="badge badge--glow"><ui:Label text="!" class="badge-text" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="Transition" class="caption" />
+                <ui:VisualElement class="bar">
+                    <ui:VisualElement name="bar-trail" class="bar-trail" />
+                    <ui:VisualElement name="bar-fill" class="bar-fill" />
+                </ui:VisualElement>
+                <ui:Label name="bar-value" text="100" class="bar-value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="column">
+                <ui:Label text="Stagger" class="caption" />
+                <ui:VisualElement name="list" class="list">
+                    <ui:VisualElement class="item"><ui:Label text="Ember" class="item-text" /></ui:VisualElement>
+                    <ui:VisualElement class="item"><ui:Label text="Tide" class="item-text" /></ui:VisualElement>
+                    <ui:VisualElement class="item"><ui:Label text="Gale" class="item-text" /></ui:VisualElement>
+                    <ui:VisualElement class="item"><ui:Label text="Stone" class="item-text" /></ui:VisualElement>
+                    <ui:VisualElement class="item"><ui:Label text="Spark" class="item-text" /></ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="buttons">
+            <ui:Button name="fade" text="Fade in" class="button" />
+            <ui:Button name="slide" text="Slide up" class="button" />
+            <ui:Button name="pop" text="Pop" class="button" />
+            <ui:Button name="stagger" text="Stagger" class="button" />
+            <ui:Button name="damage" text="Damage" class="button" />
+            <ui:Button name="heal" text="Heal" class="button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
