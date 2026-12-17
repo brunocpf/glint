@@ -36,6 +36,9 @@ namespace BrunoCPF.Glint.StoreMedia
     /// The recipe scenes. Each runs the recipe's own code from Documentation~/recipes on the scene's manual clock. The look
     /// follows the Gallery sample's palette (dark slate, one blue accent, plain USS, no art files).
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     internal static class LiteShots
     {
         private static readonly Color Back = new Color32(16, 18, 24, 255);
@@ -360,6 +363,9 @@ namespace BrunoCPF.Glint.StoreMedia
             }
         }
 
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
         private static class ListMotion
         {
             private static readonly Keyframes RowIn = new Keyframes()

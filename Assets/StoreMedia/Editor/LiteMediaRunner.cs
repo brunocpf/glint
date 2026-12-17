@@ -14,6 +14,9 @@ namespace BrunoCPF.Glint.StoreMedia
     /// panel on a manual Glint clock, stepped exactly 1/60 s per frame, and writes PNG frames that tools/readme_gifs.sh
     /// turns into GIFs. Dev project only: nothing here ships in the package.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     [InitializeOnLoad]
     internal static class LiteMediaRunner
     {
