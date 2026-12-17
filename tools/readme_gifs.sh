@@ -15,7 +15,13 @@ UNITY="${UNITY:-/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/Mac
 FFMPEG="${FFMPEG:-/opt/homebrew/bin/ffmpeg}"
 OUT="Recordings/ReadmeGifs"
 SHOTS="${1:-toast}"
-[ "$SHOTS" = "all" ] && SHOTS="toast,hp-bar-trail,staggered-list,number-counter"
+[ "$SHOTS" = "all" ] && SHOTS="toast,hp-bar-trail,staggered-list,number-counter,gallery"
+
+# The gallery shot loads the Gallery sample's UXML; link the sample in (Assets/ is ignored by git).
+if [ ! -e Assets/Samples/Gallery ]; then
+  mkdir -p Assets/Samples
+  ln -s ../../Packages/dev.bruno-fernandes.glint/Samples~/Gallery Assets/Samples/Gallery
+fi
 
 mkdir -p "$OUT" docs/media artifacts
 "$UNITY" -batchmode -projectPath "$PWD" \

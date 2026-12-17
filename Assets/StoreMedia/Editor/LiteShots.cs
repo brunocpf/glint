@@ -10,11 +10,13 @@ namespace BrunoCPF.Glint.StoreMedia
     /// <summary>One README GIF: a scene built in plain USS-style inline styles, and what happens when.</summary>
     internal sealed class LiteShot
     {
-        public LiteShot(string name, float duration, Func<VisualElement, Action<float>> build)
+        public LiteShot(string name, float duration, Func<VisualElement, Action<float>> build, int width = 640, int height = 360)
         {
             Name = name;
             Duration = duration;
             Build = build;
+            Width = width;
+            Height = height;
         }
 
         public string Name { get; }
@@ -26,10 +28,10 @@ namespace BrunoCPF.Glint.StoreMedia
         public Func<VisualElement, Action<float>> Build { get; }
 
         /// <summary>Panel size in points (rendered at 2x).</summary>
-        public int Width => 640;
+        public int Width { get; }
 
         /// <summary>Panel size in points (rendered at 2x).</summary>
-        public int Height => 360;
+        public int Height { get; }
     }
 
     /// <summary>
@@ -57,7 +59,97 @@ namespace BrunoCPF.Glint.StoreMedia
             new LiteShot("hp-bar-trail", 4.4f, HpBar),
             new LiteShot("staggered-list", 3.8f, StaggeredList),
             new LiteShot("number-counter", 3.6f, Counter),
+            new LiteShot("gallery", 4.6f, Gallery, 960, 540),
         };
+
+        private const string GalleryUxml = "Assets/Samples/Gallery/Gallery.uxml";
+
+        // The Gallery sample's screen (its own UXML and USS), running the calls GlintGallery makes, on the shot's clock:
+        // the opening sequence (card slides up, badge pops, list staggers in, glow breathes), then Damage, Damage, Heal
+        // on the HP bar's two Transitions at 1.6, 2.4 and 3.6 s. GlintGallery itself runs on the default clock.
+        private static Action<float> Gallery(VisualElement root)
+        {
+            var tree = UnityEditor.AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(GalleryUxml)
+                ?? throw new InvalidOperationException("Link the Gallery sample first (tools/readme_gifs.sh does).");
+            tree.CloneTree(root);
+            foreach (VisualElement child in root.Children())
+            {
+                child.style.flexGrow = 1;
+            }
+
+            GlintClock clock = root.GetGlintClock();
+            VisualElement card = root.Q("card");
+            VisualElement badge = root.Q("badge");
+            VisualElement list = root.Q("list");
+            VisualElement fillBar = root.Q("bar-fill");
+            VisualElement trailBar = root.Q("bar-trail");
+            Label value = root.Q<Label>("bar-value");
+            Keyframes pop = new Keyframes()
+                .At(0f, f => f.Scale(0.6f).Opacity(0f))
+                .At(0.6f, f => f.Scale(1.12f).Opacity(1f), Ease.Out)
+                .At(1f, f => f.Scale(1f));
+            Keyframes breathe = new Keyframes()
+                .At(0f, f => f.Scale(1f).Opacity(0.7f))
+                .At(1f, f => f.Scale(1.08f).Opacity(1f));
+            Keyframes rise = new Keyframes()
+                .At(0f, f => f.TranslateX(-32f).Opacity(0f))
+                .At(1f, f => f.TranslateX(0f).Opacity(1f));
+            float health = 100f;
+            var fill = new Transition(0.2f, Ease.Out, v =>
+            {
+                fillBar.style.width = Length.Percent(v);
+                value.text = Mathf.RoundToInt(v).ToString(CultureInfo.InvariantCulture);
+            }, health) { Clock = clock };
+            var trail = new Transition(0.5f, Ease.InOut, v => trailBar.style.width = Length.Percent(v), health) { Clock = clock, Delay = 0.35f };
+            fill.Jump(health);
+            trail.Jump(health);
+            card.style.opacity = 0;
+            badge.style.opacity = 0;
+            foreach (VisualElement item in list.Children())
+            {
+                item.style.opacity = 0;
+            }
+
+            void SetHealth(float h)
+            {
+                health = Mathf.Clamp(h, 0f, 100f);
+                fill.Set(health);
+                if (health >= trail.Value)
+                {
+                    trail.Jump(health);
+                }
+                else
+                {
+                    trail.Set(health);
+                }
+            }
+
+            var beats = new List<(float At, Action Run)>
+            {
+                (0.15f, () =>
+                {
+                    root.Q("glow").Play(breathe, 0.9f, iterations: GlintMotion.Infinite, direction: PlaybackDirection.Alternate, ease: Ease.InOutSine);
+                    card.Animate(0.45f).Ease(CubicBezier.Css(0.2f, 0.8f, 0.2f, 1f)).Opacity(0f, 1f).TranslateY(24f, 0f);
+                }),
+                (0.6f, () =>
+                {
+                    badge.Play(pop, 0.4f);
+                    list.Children().Stagger(0.06f, (item, index) => item.Play(rise, 0.35f, fill: Fill.Both, ease: CubicBezier.EaseOut));
+                }),
+                (1.6f, () => SetHealth(health - 25f)),
+                (2.4f, () => SetHealth(health - 25f)),
+                (3.6f, () => SetHealth(100f)),
+            };
+            int next = 0;
+            return t =>
+            {
+                while (next < beats.Count && t >= beats[next].At)
+                {
+                    beats[next].Run();
+                    next++;
+                }
+            };
+        }
 
         public static LiteShot Named(string name) =>
             All.FirstOrDefault(s => s.Name == name.Trim()) ?? throw new ArgumentException("No shot named " + name);
