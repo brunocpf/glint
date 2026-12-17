@@ -35,6 +35,14 @@ jobs:
           path: Library
           key: Library-${{ inputs.unityVersion }}-${{ hashFiles('Packages/**', 'External/glint/Packages/**') }}
           restore-keys: Library-${{ inputs.unityVersion }}-
+      # GameCI logs the serial with only its last group masked; mask every group so no fragment reaches the log.
+      - name: Mask serial parts
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          if [ -n "$UNITY_SERIAL" ]; then
+            for p in ${UNITY_SERIAL//-/ }; do echo "::add-mask::$p"; done
+          fi
       - uses: game-ci/unity-test-runner@v4
         env:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
