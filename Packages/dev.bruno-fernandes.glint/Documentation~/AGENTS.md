@@ -1,6 +1,6 @@
 # Glint Motion: guide for coding agents
 
-Read this before writing code that uses `com.brunocpf.glint`.
+Read this before writing code that uses `dev.bruno-fernandes.glint`.
 
 - One namespace: `using BrunoCPF.Glint;`. UXML: `xmlns:glint="BrunoCPF.Glint"`.
 - Names follow CSS where CSS has the concept (`Opacity`, `Translate`, `cubic-bezier`, `Fill.Both`).

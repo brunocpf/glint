@@ -1,4 +1,4 @@
-# Glint Motion (com.brunocpf.glint)
+# Glint Motion (dev.bruno-fernandes.glint)
 
 > Deterministic motion for Unity UI Toolkit. Namespace: BrunoCPF.Glint. C# 9, Unity 6000.0+, no dependencies.
 

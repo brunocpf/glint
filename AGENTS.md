@@ -1,6 +1,6 @@
 # Glint Motion: repository guide for agents
 
-This repo holds **Glint Motion** (`Packages/com.brunocpf.glint`), the free MIT core of Glint FX, plus the
+This repo holds **Glint Motion** (`Packages/dev.bruno-fernandes.glint`), the free MIT core of Glint FX, plus the
 Unity project used to develop it. The plan, with API sketches, milestones and Asset Store rules:
 https://claude.ai/artifact/CuztCxdasDxukzBsn6ngto. The paid package lives in the private `brunocpf/glint-pro` repo,
 which embeds this package unchanged.

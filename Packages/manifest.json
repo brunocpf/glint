@@ -8,6 +8,6 @@
     "com.unity.modules.uielements": "1.0.0"
   },
   "testables": [
-    "com.brunocpf.glint"
+    "dev.bruno-fernandes.glint"
   ]
 }

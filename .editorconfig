@@ -19,7 +19,7 @@ indent_size = 2
 indent_size = 2
 trim_trailing_whitespace = false
 
-[{Packages/com.brunocpf.glint*,tooling}/**/*.cs]
+[{Packages/dev.bruno-fernandes.glint*,tooling}/**/*.cs]
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 csharp_using_directive_placement = outside_namespace:warning
@@ -166,7 +166,7 @@ dotnet_naming_style.interface.required_prefix = I
 dotnet_naming_style.type_parameter.capitalization = pascal_case
 dotnet_naming_style.type_parameter.required_prefix = T
 
-[Packages/com.brunocpf.glint*/**/*.cs]
+[Packages/dev.bruno-fernandes.glint*/**/*.cs]
 # Requires Microsoft.Unity.Analyzers in the actual compiler host.
 dotnet_diagnostic.UNT0001.severity = warning
 dotnet_diagnostic.UNT0002.severity = warning
@@ -184,9 +184,9 @@ generated_code = true
 generated_code = true
 
 # Vendor paths do not match the owned-code rule set; do not format them.
-# Owned packages: Packages/com.brunocpf.glint*.
+# Owned packages: Packages/dev.bruno-fernandes.glint*.
 
 # Unity physical directories are not the logical namespace hierarchy.
-[Packages/com.brunocpf.glint*/**/*.cs]
+[Packages/dev.bruno-fernandes.glint*/**/*.cs]
 dotnet_style_namespace_match_folder = false
 dotnet_diagnostic.IDE0130.severity = none

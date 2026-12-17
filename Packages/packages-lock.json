@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.brunocpf.glint": {
-      "version": "file:com.brunocpf.glint",
+    "dev.bruno-fernandes.glint": {
+      "version": "file:dev.bruno-fernandes.glint",
       "depth": 0,
       "source": "embedded",
       "dependencies": {}

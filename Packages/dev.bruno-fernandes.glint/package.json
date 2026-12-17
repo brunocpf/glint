@@ -1,5 +1,5 @@
 {
-  "name": "com.brunocpf.glint",
+  "name": "dev.bruno-fernandes.glint",
   "displayName": "Glint Motion",
   "version": "0.1.0",
   "unity": "6000.0",
@@ -11,8 +11,8 @@
     "url": "https://github.com/brunocpf/glint"
   },
   "license": "MIT",
-  "documentationUrl": "https://github.com/brunocpf/glint/tree/main/Packages/com.brunocpf.glint/Documentation~",
-  "changelogUrl": "https://github.com/brunocpf/glint/blob/main/Packages/com.brunocpf.glint/CHANGELOG.md",
-  "licensesUrl": "https://github.com/brunocpf/glint/blob/main/Packages/com.brunocpf.glint/LICENSE.md",
+  "documentationUrl": "https://github.com/brunocpf/glint/tree/main/Packages/dev.bruno-fernandes.glint/Documentation~",
+  "changelogUrl": "https://github.com/brunocpf/glint/blob/main/Packages/dev.bruno-fernandes.glint/CHANGELOG.md",
+  "licensesUrl": "https://github.com/brunocpf/glint/blob/main/Packages/dev.bruno-fernandes.glint/LICENSE.md",
   "dependencies": {}
 }

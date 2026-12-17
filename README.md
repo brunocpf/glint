@@ -9,11 +9,11 @@ easing and fill modes, transitions, sequences and reduced motion. MIT-licensed. 
 Package Manager › Add package from git URL:
 
 ```
-https://github.com/brunocpf/glint.git?path=/Packages/com.brunocpf.glint
+https://github.com/brunocpf/glint.git?path=/Packages/dev.bruno-fernandes.glint
 ```
 
 ## Repository layout
-- `Packages/com.brunocpf.glint/`: the package.
+- `Packages/dev.bruno-fernandes.glint/`: the package.
 - `Packages/manifest.json`, `Assets/`, `ProjectSettings/`: the Unity 6.7 project used to develop and test it.
 - `tooling/dotnet/`, `tools/`: checks that run without Unity.
 

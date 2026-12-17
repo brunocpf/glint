@@ -3,6 +3,6 @@
     <AssemblyName>BrunoCPF.Glint</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(GlintPackages)/com.brunocpf.glint/Runtime/**/*.cs" />
+    <Compile Include="$(GlintPackages)/dev.bruno-fernandes.glint/Runtime/**/*.cs" />
   </ItemGroup>
 </Project>

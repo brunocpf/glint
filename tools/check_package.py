@@ -2,7 +2,7 @@
 """Asset Store and project-rule checks for Glint packages. No Unity needed.
 
 Usage: python3 tools/check_package.py [package_dir ...]
-Defaults to every Packages/com.brunocpf.glint* folder under the repository root.
+Defaults to every Packages/dev.bruno-fernandes.glint* folder under the repository root.
 Exit code 1 lists every violation.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED_FIELDS = ("name", "displayName", "version", "unity", "unityRelease", "author", "description")
-ALLOWED_DEPENDENCY = re.compile(r"^(com\.unity\.|com\.brunocpf\.glint)")
+ALLOWED_DEPENDENCY = re.compile(r"^(com\.unity\.|dev\.bruno-fernandes\.glint)")
 ART_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tga", ".psd", ".exr", ".tif", ".tiff", ".gif", ".webp",
                   ".ttf", ".otf", ".woff", ".woff2", ".svg", ".fbx", ".obj", ".glb", ".blend",
                   ".wav", ".ogg", ".mp3", ".aif", ".aiff", ".mp4", ".webm", ".mov"}
@@ -98,7 +98,7 @@ def check_package(package: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    packages = [Path(arg).resolve() for arg in argv] or sorted((ROOT / "Packages").glob("com.brunocpf.glint*"))
+    packages = [Path(arg).resolve() for arg in argv] or sorted((ROOT / "Packages").glob("dev.bruno-fernandes.glint*"))
     problems = [problem for package in packages for problem in check_package(package)]
     for problem in problems:
         print(problem)
