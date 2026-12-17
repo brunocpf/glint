@@ -1,4 +1,4 @@
-# Unity compile and tests through GameCI. Needs repository secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD
+# Unity compile and tests through GameCI. Needs repository secrets UNITY_SERIAL (Personal serial), UNITY_EMAIL and UNITY_PASSWORD
 # (https://game.ci/docs/github/activation) and a GameCI image for the editor version. Runs on demand until then.
 name: unity
 on:
@@ -7,6 +7,10 @@ on:
       unityVersion:
         description: Editor version (for example 6000.7.0f1)
         required: true
+# One run at a time holds the licence seat; GameCI returns it at the end of a serial-activated run.
+concurrency:
+  group: unity-license-${{ github.repository }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,7 +33,7 @@ jobs:
           restore-keys: Library-${{ inputs.unityVersion }}-
       - uses: game-ci/unity-test-runner@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
