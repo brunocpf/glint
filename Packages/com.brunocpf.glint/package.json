@@ -1,0 +1,18 @@
+{
+  "name": "com.brunocpf.glint",
+  "displayName": "Glint Motion",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "unityRelease": "0f1",
+  "description": "Deterministic motion for UI Toolkit: a steppable clock, tweens, CSS-style keyframes with cubic-bezier easing and fill modes, transitions, sequences and reduced motion. One line to start, awaitable handles, no dependencies. The free core of Glint FX.",
+  "keywords": ["ui toolkit", "uitk", "tween", "animation", "motion", "keyframes", "cubic-bezier", "css"],
+  "author": {
+    "name": "BF Software Ltda",
+    "url": "https://github.com/brunocpf/glint"
+  },
+  "license": "MIT",
+  "documentationUrl": "https://github.com/brunocpf/glint/tree/main/Packages/com.brunocpf.glint/Documentation~",
+  "changelogUrl": "https://github.com/brunocpf/glint/blob/main/Packages/com.brunocpf.glint/CHANGELOG.md",
+  "licensesUrl": "https://github.com/brunocpf/glint/blob/main/Packages/com.brunocpf.glint/LICENSE.md",
+  "dependencies": {}
+}

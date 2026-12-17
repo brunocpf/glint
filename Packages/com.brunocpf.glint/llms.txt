@@ -1,0 +1,20 @@
+# Glint Motion (com.brunocpf.glint)
+
+> Deterministic motion for Unity UI Toolkit. Namespace: BrunoCPF.Glint. C# 9, Unity 6000.0+, no dependencies.
+
+Status: scaffold only. The entry points below are planned for milestone M1; nothing is implemented yet.
+
+## Planned entry points
+- `element.FadeIn()` / `FadeOut()`: one-line defaults on the shared clock.
+- `element.Animate(seconds)`: fluent tween over style properties; awaitable `MotionHandle`.
+- `new Keyframes().At(offset, frame => ...)` and `element.Play(keyframes, seconds, fill: Fill.Both)`.
+- `Glint.Tween(from, to, seconds, apply)`, `new Transition(seconds, ease, apply)`.
+- `Glint.Clock`, `GlintClock.Manual()`, `clock.Advance(seconds)`: deterministic stepping for tests and captures.
+
+## Rules for agents
+- Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
+- Use a manual clock in tests and captures, and advance it explicitly.
+
+## Docs
+- [Documentation](Documentation~/index.md)
+- [Agent guide](Documentation~/AGENTS.md)

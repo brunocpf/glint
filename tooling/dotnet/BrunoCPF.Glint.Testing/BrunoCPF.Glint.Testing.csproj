@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>BrunoCPF.Glint.Testing</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GlintPackages)/com.brunocpf.glint/Testing/**/*.cs" />
+    <ProjectReference Include="../BrunoCPF.Glint/BrunoCPF.Glint.csproj" />
+  </ItemGroup>
+</Project>

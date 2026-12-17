@@ -1,0 +1,19 @@
+{
+  "name": "BrunoCPF.Glint.Tests.Editor",
+  "rootNamespace": "BrunoCPF.Glint.Tests",
+  "references": [
+    "BrunoCPF.Glint",
+    "BrunoCPF.Glint.Testing",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

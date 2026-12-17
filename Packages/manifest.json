@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "com.unity.test-framework": "1.5.1",
+    "com.unity.modules.uielements": "1.0.0"
+  },
+  "testables": [
+    "com.brunocpf.glint"
+  ]
+}

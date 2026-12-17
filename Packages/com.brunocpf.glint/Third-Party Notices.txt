@@ -1,0 +1,6 @@
+Glint Motion uses no third-party code, fonts, images or other assets.
+
+Any third-party component added later is listed here with its name, version,
+source, licence and copyright line. Only licences that allow redistribution
+without attribution in the product (CC0, public domain, Unity's free demo
+assets) or fonts under the SIL Open Font License are accepted.

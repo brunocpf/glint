@@ -1,0 +1,14 @@
+{
+  "name": "BrunoCPF.Glint",
+  "rootNamespace": "BrunoCPF.Glint",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Dev-only strict compile of the package sources outside Unity: C# 9, nullable, XML docs required (CS1591),
+    code style enforced from the repository .editorconfig, warnings as errors. Shipped csc.rsp files stay lenient
+    so a customer's newer Unity never fails on a new warning. Run tools/check_build.sh.
+    UnityManagedDir: <Editor>/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine.
+    Unity 6.x editors compile against netstandard2.1; Unity 7 editors ship .NET 10 assemblies.
+  -->
+  <PropertyGroup>
+    <UnityProfile Condition="'$(UnityProfile)' == '' and $(UnityManagedDir.Contains('/6000.'))">6</UnityProfile>
+    <UnityProfile Condition="'$(UnityProfile)' == ''">7</UnityProfile>
+    <TargetFramework Condition="'$(UnityProfile)' == '6'">netstandard2.1</TargetFramework>
+    <TargetFramework Condition="'$(UnityProfile)' != '6'">net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <GlintPackages>$(MSBuildThisFileDirectory)../../Packages</GlintPackages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityManagedDir)/UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GlintEditor)' == 'true'">
+    <Reference Include="$(UnityManagedDir)/UnityEditor*.dll" Private="false" />
+  </ItemGroup>
+</Project>

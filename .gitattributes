@@ -1,0 +1,23 @@
+* text=auto
+*.cs text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.uss text eol=lf
+*.uxml text eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.cginc text eol=lf
+*.meta text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+# No Git LFS: OpenUPM and UPM git installs don't fetch LFS objects. Shipped textures are small and procedural.
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary

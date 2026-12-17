@@ -1,0 +1,26 @@
+# Unity compile and tests through GameCI. Needs repository secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD
+# (https://game.ci/docs/github/activation) and a GameCI image for the editor version. Runs on demand until then.
+name: unity
+on:
+  workflow_dispatch:
+    inputs:
+      unityVersion:
+        description: Editor version (for example 6000.7.0f1)
+        required: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ inputs.unityVersion }}
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ inputs.unityVersion }}
+          testMode: all
