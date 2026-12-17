@@ -35,6 +35,7 @@ Code and docs are written with AI assistance; keep `Documentation~/ai-disclosure
 ## Checks
 ```bash
 python3 tools/check_package.py      # store rules, art policy, statics, namespaces, required files
+python3 tools/test_check_package.py # regression tests for the checker itself
 tools/check_build.sh                # strict C# 9 compile against the newest installed 6000.7 (else 7000) editor
 ```
 Unity tests: open the project in Unity 6.7 and run EditMode and PlayMode tests in the Test Runner, or use

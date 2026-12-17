@@ -6,6 +6,9 @@ using UnityEngine.UIElements;
 namespace BrunoCPF.Glint.Tests
 {
     /// <summary>Clock-wide pause and time scale, group time, seeking and scrubbing groups and sequences.</summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class ScrubTests
     {
         private const float Frame = 1f / 60f;
