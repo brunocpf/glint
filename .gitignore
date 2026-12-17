@@ -60,3 +60,4 @@ __pycache__/
 /Assets/*
 !/Assets/.gitkeep
 /tooling/**/obj/
+/.vscode/

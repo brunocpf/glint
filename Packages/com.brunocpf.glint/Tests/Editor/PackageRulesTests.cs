@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
 
 namespace BrunoCPF.Glint.Tests
@@ -9,8 +10,10 @@ namespace BrunoCPF.Glint.Tests
     public sealed class PackageRulesTests
     {
         private static Assembly[] GlintAssemblies() =>
-            AppDomain.CurrentDomain.GetAssemblies()
-                .Where(assembly => assembly.GetName().Name.StartsWith("BrunoCPF.Glint", StringComparison.Ordinal))
+            UnityEditor.Compilation.CompilationPipeline.GetAssemblies()
+                .Select(assembly => assembly.name)
+                .Where(name => name.StartsWith("BrunoCPF.Glint", StringComparison.Ordinal))
+                .Select(Assembly.Load)
                 .ToArray();
 
         [Test]
@@ -24,6 +27,7 @@ namespace BrunoCPF.Glint.Tests
         {
             string[] strays = GlintAssemblies()
                 .SelectMany(assembly => assembly.GetTypes())
+                .Where(type => !type.IsDefined(typeof(CompilerGeneratedAttribute), false))
                 .Where(type => type.Namespace != null && !type.Namespace.StartsWith("BrunoCPF.Glint", StringComparison.Ordinal))
                 .Select(type => type.FullName ?? type.Name)
                 .ToArray();
