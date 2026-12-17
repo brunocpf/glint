@@ -123,4 +123,48 @@ namespace BrunoCPF.Glint
             }
         }
     }
+
+    /// <summary>The inline transform and opacity values of an element, saved so a first-frame write can be undone.</summary>
+    internal struct InlineSnapshot
+    {
+        private StyleFloat _opacity;
+        private StyleTranslate _translate;
+        private StyleScale _scale;
+        private StyleRotate _rotate;
+        private int _mask;
+
+        internal void Capture(VisualElement element, int mask)
+        {
+            IStyle style = element.style;
+            _mask = mask;
+            _opacity = style.opacity;
+            _translate = style.translate;
+            _scale = style.scale;
+            _rotate = style.rotate;
+        }
+
+        internal readonly void Restore(VisualElement element)
+        {
+            IStyle style = element.style;
+            if ((_mask & (1 << StyleChannels.OpacityIndex)) != 0)
+            {
+                style.opacity = _opacity;
+            }
+
+            if ((_mask & StyleChannels.TranslateMask) != 0)
+            {
+                style.translate = _translate;
+            }
+
+            if ((_mask & StyleChannels.ScaleMask) != 0)
+            {
+                style.scale = _scale;
+            }
+
+            if ((_mask & (1 << StyleChannels.RotateIndex)) != 0)
+            {
+                style.rotate = _rotate;
+            }
+        }
+    }
 }

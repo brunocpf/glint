@@ -25,6 +25,16 @@ namespace BrunoCPF.Glint
 
         protected override void OnBegin()
         {
+            if (!Primed)
+            {
+                PrepareStart();
+            }
+
+            Clock.Overwrite(this);
+        }
+
+        protected override void PrepareStart()
+        {
             VisualElement? target = Target;
             for (int i = 0; i < StyleChannels.Count; i++)
             {
@@ -33,11 +43,11 @@ namespace BrunoCPF.Glint
                     _current[i] = target != null ? StyleChannels.Read(target, i) : StyleChannels.Neutral(i);
                 }
             }
-
-            Clock.Overwrite(this);
         }
 
-        protected override void Apply(float progress)
+        protected override void Apply(float progress) => ApplyStyle(progress);
+
+        protected override void ApplyStyle(float progress)
         {
             Keyframes? keyframes = Keyframes;
             VisualElement? target = Target;

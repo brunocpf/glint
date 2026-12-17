@@ -124,6 +124,10 @@ Rules that make stepping exact:
 - A motion created between steps joins the next step and receives that step's whole delta, so
   `Advance(duration)` finishes a motion of that duration.
 - A motion created during a step (in a callback or continuation) joins the step after.
+- Element motions (`Animate`, `FadeIn`, `Play`) write their first frame as soon as they are created and after
+  every chained option, so starting one anywhere in a frame never shows the element's un-animated style. A
+  delay without `Fill.Backwards`/`Both`, a sequence holding the motion, or reduced motion that will jump it
+  leaves the style untouched until the motion starts.
 - Awaiters and `OnComplete` run on the step that finishes the motion (or immediately on `Cancel`/`Complete`).
 - `Glint.Clock` also sets the global shader float `_GlintTime` every step (`SetsShaderTime`).
 - `Glint.AutoStep = false` stops the player loop from stepping the shared clock.

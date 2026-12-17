@@ -18,7 +18,7 @@ namespace BrunoCPF.Glint.Tests
             VisualElement card = scene.Add("card");
             MotionHandle handle = card.Animate(1f).Ease(Easing.Linear).Opacity(0f, 1f).Fill(Fill.Forwards);
 
-            Assert.That(TestScene.OpacityInline(card), Is.False, "nothing is written before the first step");
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0f), "the first frame is written at creation");
             scene.Clock.Advance(0.5f);
             Assert.That(TestScene.Opacity(card), Is.EqualTo(0.5f).Within(Tolerance));
             Assert.That(handle.IsActive, Is.True);
@@ -26,6 +26,65 @@ namespace BrunoCPF.Glint.Tests
             Assert.That(TestScene.Opacity(card), Is.EqualTo(1f).Within(Tolerance));
             Assert.That(handle.IsActive, Is.False);
             Assert.That(scene.Clock.ActiveCount, Is.Zero);
+        }
+
+        [Test]
+        public void FadeInWritesItsFirstFrameBeforeAnyStep()
+        {
+            TestScene scene = new TestScene();
+            VisualElement panel = scene.Add("panel");
+            panel.FadeIn();
+            Assert.That(TestScene.OpacityInline(panel), Is.True);
+            Assert.That(TestScene.Opacity(panel), Is.EqualTo(0f), "no frame at full opacity before the clock steps");
+        }
+
+        [Test]
+        public void ChainedOptionsRewriteTheFirstFrame()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            card.Animate(1f).Opacity(0f, 1f).TranslateY(16f, 0f).Ease(new Steps(4, StepPosition.JumpStart));
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.25f), "an easing set after the channels applies to the first frame");
+            Assert.That(TestScene.TranslateY(card), Is.EqualTo(12f).Within(Tolerance));
+        }
+
+        [Test]
+        public void DelayWithFillNoneLeavesStyleUntouchedUntilTheDelayElapses()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            VisualElement styled = scene.Add("styled");
+            styled.style.opacity = 0.7f;
+            card.Animate(0.5f).Ease(Easing.Linear).Opacity(0f, 1f).TranslateY(16f, 0f).Delay(0.5f);
+            styled.Animate(0.5f).Opacity(0f, 1f).Delay(0.5f);
+            Assert.That(TestScene.OpacityInline(card), Is.False, "setting a delay undoes the first-frame write");
+            Assert.That(card.style.translate.keyword, Is.EqualTo(StyleKeyword.Null));
+            Assert.That(TestScene.Opacity(styled), Is.EqualTo(0.7f), "an existing inline value is restored");
+            scene.Clock.Advance(0.25f);
+            Assert.That(TestScene.OpacityInline(card), Is.False);
+            scene.Clock.Advance(0.5f);
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.5f).Within(Tolerance));
+        }
+
+        [Test]
+        public void BackwardsFillWritesTheFirstFrameAtCreationEvenWithADelay()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            card.Animate(0.5f).Opacity(0.2f, 1f).Delay(0.5f).Fill(Fill.Backwards);
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.2f).Within(Tolerance));
+        }
+
+        [Test]
+        public void ReducedInstantMotionWritesNothingAtCreation()
+        {
+            TestScene scene = new TestScene();
+            scene.Clock.ReducedMotion = true;
+            VisualElement card = scene.Add("card");
+            card.Animate(1f).TranslateY(16f, 0f).Fill(Fill.Forwards);
+            Assert.That(card.style.translate.keyword, Is.EqualTo(StyleKeyword.Null));
+            scene.Clock.Step(1f / 60f);
+            Assert.That(TestScene.TranslateY(card), Is.EqualTo(0f));
         }
 
         [Test]

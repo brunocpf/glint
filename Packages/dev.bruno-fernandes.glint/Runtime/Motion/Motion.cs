@@ -27,6 +27,7 @@ namespace BrunoCPF.Glint
         private Action? _continuation;
         private List<Action>? _continuations;
         private bool _backwardsApplied;
+        private InlineSnapshot _snapshot;
 
         internal GlintClock Clock { get; set; } = null!;
 
@@ -39,6 +40,9 @@ namespace BrunoCPF.Glint
         internal bool Held { get; set; }
 
         internal bool Begun { get; private set; }
+
+        /// <summary>True when the first frame was written at creation; start values were captured then.</summary>
+        internal bool Primed { get; private set; }
 
         internal int ReadyStep { get; set; }
 
@@ -108,6 +112,51 @@ namespace BrunoCPF.Glint
             long iteration = (long)Math.Floor(active / Duration);
             float local = (float)((active - (iteration * (double)Duration)) / Duration);
             Apply(Direct(local, iteration));
+        }
+
+        /// <summary>
+        /// Writes the first frame now, before any step, so a motion started after the clock's step in a frame never
+        /// shows the element's un-animated style for a frame. Called after every builder change (undoing the previous
+        /// write first), so chained options are respected. Skipped while held, during a delay without backwards fill,
+        /// and when reduced motion will jump the motion to its end.
+        /// </summary>
+        internal void Prime()
+        {
+            if (Begun || State != MotionState.Pending || Target == null)
+            {
+                return;
+            }
+
+            Unprime();
+            if (Held || Channels == 0 || (Clock.ReducedMotion && Reduced == Reduced.Instant))
+            {
+                return;
+            }
+
+            if (Delay > 0f && Fill != Fill.Backwards && Fill != Fill.Both)
+            {
+                return;
+            }
+
+            _snapshot.Capture(Target, Channels);
+            Primed = true;
+            PrepareStart();
+            ApplyStyle(Direct(0f, 0));
+        }
+
+        /// <summary>Undoes <see cref="Prime"/>: restores the inline style the element had before it.</summary>
+        internal void Unprime()
+        {
+            if (!Primed || Begun)
+            {
+                return;
+            }
+
+            Primed = false;
+            if (Target != null)
+            {
+                _snapshot.Restore(Target);
+            }
         }
 
         internal void EnsureBegun()
@@ -277,6 +326,16 @@ namespace BrunoCPF.Glint
         {
         }
 
+        /// <summary>Captures start values (current style for to-only channels and missing keyframe ends).</summary>
+        protected virtual void PrepareStart()
+        {
+        }
+
+        /// <summary>Writes only the style channels of the frame at <paramref name="progress"/>.</summary>
+        protected virtual void ApplyStyle(float progress)
+        {
+        }
+
         protected abstract void Apply(float progress);
 
         protected virtual void OnEnd(bool completed)
@@ -297,6 +356,8 @@ namespace BrunoCPF.Glint
             State = MotionState.Pending;
             Held = false;
             Begun = false;
+            Primed = false;
+            _snapshot = default;
             _backwardsApplied = false;
             Elapsed = 0d;
             Duration = 0f;

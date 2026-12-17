@@ -22,6 +22,8 @@ All notable changes to this package are documented here. The format follows
   - `Transition`, `Sequence`, `Stagger`, `Glint.Tween`, `Glint.Wait`.
   - Coded errors (GL01xx), documentation, agent guide and four recipes.
   - Running motion allocates nothing per step (pooled per clock).
+  - Element motions and keyframes write their first frame at creation (re-written after each chained option),
+    so a motion started after the clock's step in a frame never flashes the element's un-animated style.
 - Package scaffold: assemblies, documentation stubs and checks.
 
 ### Notes on the planned API

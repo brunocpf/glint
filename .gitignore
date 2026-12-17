@@ -61,3 +61,4 @@ __pycache__/
 !/Assets/.gitkeep
 /tooling/**/obj/
 /.vscode/
+/ProjectSettings/SceneTemplateSettings.json

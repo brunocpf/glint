@@ -36,4 +36,5 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 ## Timing rules
 
 A motion created between steps joins the next step with its whole delta; one created during a step joins the
-step after. Awaiters and `OnComplete` run on the finishing step. Delays are kept under reduced motion.
+step after. Element motions write their first frame at creation (not when delayed without backwards fill), so
+there is no one-frame flash. Awaiters and `OnComplete` run on the finishing step. Delays are kept under reduced motion.

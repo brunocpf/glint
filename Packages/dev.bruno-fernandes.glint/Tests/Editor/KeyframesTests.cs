@@ -39,6 +39,35 @@ namespace BrunoCPF.Glint.Tests
         }
 
         [Test]
+        public void PlayWritesTheFirstFrameAtCreationUnlessDelayedWithoutBackwardsFill()
+        {
+            TestScene scene = new TestScene();
+            VisualElement now = scene.Add("now");
+            VisualElement later = scene.Add("later");
+            VisualElement waiting = scene.Add("waiting");
+            now.Play(Pop, 0.4f);
+            later.Play(Pop, 0.4f, delay: 0.2f);
+            waiting.Play(Pop, 0.4f, delay: 0.2f, fill: Fill.Backwards);
+            Assert.That(TestScene.Opacity(now), Is.EqualTo(0f));
+            Assert.That(TestScene.ScaleX(now), Is.EqualTo(0.8f).Within(Tolerance));
+            Assert.That(TestScene.OpacityInline(later), Is.False);
+            Assert.That(TestScene.Opacity(waiting), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void MissingEndKeyKeepsTheValueFromBeforeTheFirstFrame()
+        {
+            TestScene scene = new TestScene();
+            VisualElement element = scene.Add("e");
+            element.style.opacity = 0.4f;
+            Keyframes fadeFromZero = new Keyframes().At(0f, f => f.Opacity(0f));
+            element.Play(fadeFromZero, 1f, ease: Easing.Linear, fill: Fill.Forwards);
+            Assert.That(TestScene.Opacity(element), Is.EqualTo(0f));
+            scene.Clock.Settle();
+            Assert.That(TestScene.Opacity(element), Is.EqualTo(0.4f).Within(Tolerance), "the 100% value is the element's value before the animation");
+        }
+
+        [Test]
         public void DefaultSegmentEasingIsCssEase()
         {
             TestScene scene = new TestScene();

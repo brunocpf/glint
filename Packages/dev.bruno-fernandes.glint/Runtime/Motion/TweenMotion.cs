@@ -65,6 +65,21 @@ namespace BrunoCPF.Glint
 
         protected override void OnBegin()
         {
+            if (Target == null)
+            {
+                return;
+            }
+
+            if (!Primed)
+            {
+                PrepareStart();
+            }
+
+            Clock.Overwrite(this);
+        }
+
+        protected override void PrepareStart()
+        {
             VisualElement? target = Target;
             if (target == null)
             {
@@ -84,29 +99,39 @@ namespace BrunoCPF.Glint
                 StyleFloat inline = target.style.opacity;
                 _from[StyleChannels.OpacityIndex] = inline.keyword == StyleKeyword.Undefined ? inline.value : 0f;
             }
-
-            Clock.Overwrite(this);
         }
 
         protected override void Apply(float progress)
         {
-            float eased = Ease.Evaluate(progress);
-            VisualElement? target = Target;
-            if (target != null && Channels != 0)
+            ApplyStyle(progress);
+            if (_custom.Count == 0)
             {
-                for (int i = 0; i < StyleChannels.Count; i++)
-                {
-                    _values[i] = _from[i] + ((_to[i] - _from[i]) * eased);
-                }
-
-                StyleChannels.Write(target, Channels, _values);
+                return;
             }
 
+            float eased = Ease.Evaluate(progress);
             for (int i = 0; i < _custom.Count; i++)
             {
                 CustomChannel channel = _custom[i];
                 channel.Apply(channel.From + ((channel.To - channel.From) * eased));
             }
+        }
+
+        protected override void ApplyStyle(float progress)
+        {
+            VisualElement? target = Target;
+            if (target == null || Channels == 0)
+            {
+                return;
+            }
+
+            float eased = Ease.Evaluate(progress);
+            for (int i = 0; i < StyleChannels.Count; i++)
+            {
+                _values[i] = _from[i] + ((_to[i] - _from[i]) * eased);
+            }
+
+            StyleChannels.Write(target, Channels, _values);
         }
 
         protected override void OnEnd(bool completed)

@@ -52,6 +52,7 @@ namespace BrunoCPF.Glint
                 if (motion != null && motion.State == MotionState.Pending)
                 {
                     motion.Held = true;
+                    motion.Unprime();
                 }
             }
 
@@ -200,6 +201,7 @@ namespace BrunoCPF.Glint
                     {
                         motion.Held = false;
                         motion.ReadyStep = motion.Clock.JoinStep;
+                        motion.Prime();
                     }
 
                     Track(item.Handle);

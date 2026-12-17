@@ -92,6 +92,7 @@ namespace BrunoCPF.Glint
             motion.Keyframes = keyframes;
             motion.Channels = keyframes.Channels;
             clock.Add(motion);
+            motion.Prime();
             return new MotionHandle(motion, motion.Version);
         }
 
@@ -128,6 +129,7 @@ namespace BrunoCPF.Glint
                     if (motion.State == MotionState.Pending && !motion.Begun)
                     {
                         motion.Delay += index * interval;
+                        motion.Prime();
                     }
 
                     clock ??= motion.Clock;

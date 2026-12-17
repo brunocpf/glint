@@ -131,6 +131,7 @@ namespace BrunoCPF.Glint
             }
 
             Editable().AddCustom(from, to, apply);
+            _motion!.Prime();
             return this;
         }
 
@@ -140,6 +141,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Ease(Easing easing)
         {
             Editable().Ease = easing;
+            _motion!.Prime();
             return this;
         }
 
@@ -149,6 +151,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Duration(float seconds)
         {
             Editable().Duration = GlintClock.CheckTime(seconds, nameof(seconds));
+            _motion!.Prime();
             return this;
         }
 
@@ -158,6 +161,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Delay(float seconds)
         {
             Editable().Delay = GlintClock.CheckTime(seconds, nameof(seconds));
+            _motion!.Prime();
             return this;
         }
 
@@ -172,6 +176,7 @@ namespace BrunoCPF.Glint
             }
 
             Editable().Iterations = count < 0 ? float.PositiveInfinity : count;
+            _motion!.Prime();
             return this;
         }
 
@@ -185,6 +190,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Direction(PlaybackDirection direction)
         {
             Editable().Direction = direction;
+            _motion!.Prime();
             return this;
         }
 
@@ -194,6 +200,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Fill(Fill fill)
         {
             Editable().Fill = fill;
+            _motion!.Prime();
             return this;
         }
 
@@ -203,6 +210,7 @@ namespace BrunoCPF.Glint
         public MotionBuilder Reduced(Reduced reduced)
         {
             Editable().Reduced = reduced;
+            _motion!.Prime();
             return this;
         }
 
@@ -219,6 +227,7 @@ namespace BrunoCPF.Glint
             TweenMotion motion = Editable();
             group.Clock.Adopt(motion);
             motion.Group = group;
+            _motion!.Prime();
             return this;
         }
 
@@ -229,6 +238,7 @@ namespace BrunoCPF.Glint
         {
             TweenMotion motion = Editable();
             motion.Completed += callback;
+            _motion!.Prime();
             return this;
         }
 
@@ -249,12 +259,14 @@ namespace BrunoCPF.Glint
         private MotionBuilder Channel(int index, float from, float to)
         {
             Styled().SetChannel(index, from, to);
+            _motion!.Prime();
             return this;
         }
 
         private MotionBuilder ChannelTo(int index, float to)
         {
             Styled().SetChannelTo(index, to);
+            _motion!.Prime();
             return this;
         }
 
@@ -283,6 +295,7 @@ namespace BrunoCPF.Glint
         internal MotionBuilder OpacityFromInlineOrZero(float to)
         {
             Styled().SetOpacityFromInlineOrZero(to);
+            _motion!.Prime();
             return this;
         }
     }
