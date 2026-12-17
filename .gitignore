@@ -62,3 +62,7 @@ __pycache__/
 /tooling/**/obj/
 /.vscode/
 /ProjectSettings/SceneTemplateSettings.json
+# README GIF capture (dev only, never in the package): tools/readme_gifs.sh.
+!/Assets/StoreMedia/
+!/Assets/StoreMedia.meta
+/Recordings/
