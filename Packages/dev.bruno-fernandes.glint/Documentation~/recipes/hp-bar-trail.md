@@ -39,5 +39,5 @@ public sealed class HpBar
 ```
 
 USS: put `trail` behind `fill` in the same track (`position: absolute; left: 0; top: 0; bottom: 0;`), with a
-lighter colour. In a battle, pass `Group = Glint.Clock.Group("battle")` to both transitions so pausing the
+lighter colour. In a battle, pass `Group = GlintMotion.Clock.Group("battle")` to both transitions so pausing the
 battle also pauses the bar.

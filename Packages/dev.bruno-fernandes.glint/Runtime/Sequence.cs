@@ -8,7 +8,7 @@ namespace BrunoCPF.Glint
     /// Starts on the clock's next step without a terminal call; awaitable; converts to <see cref="MotionHandle"/>.
     /// </summary>
     /// <example><code>
-    /// Glint.Sequence().Then(title.FadeIn()).With(subtitle.Animate(0.3f).TranslateX(-24f, 0f)).Then(0.1f).Then(() =&gt; buttons.Play(Pop, 0.3f));
+    /// GlintMotion.Sequence().Then(title.FadeIn()).With(subtitle.Animate(0.3f).TranslateX(-24f, 0f)).Then(0.1f).Then(() =&gt; buttons.Play(Pop, 0.3f));
     /// </code></example>
     public sealed class Sequence
     {
@@ -105,7 +105,7 @@ namespace BrunoCPF.Glint
         {
             if (_motion.Version != _version)
             {
-                throw new InvalidOperationException(GlintErrors.Format("GL0140", "This sequence has already finished; start a new one with Glint.Sequence()."));
+                throw new InvalidOperationException(GlintErrors.Format("GL0140", "This sequence has already finished; start a new one with GlintMotion.Sequence()."));
             }
 
             _motion.Add(item, newStage);

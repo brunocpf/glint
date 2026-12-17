@@ -46,7 +46,9 @@ namespace BrunoCPF.Glint
                     StyleTranslate inline = style.translate;
                     if (inline.keyword == StyleKeyword.Undefined)
                     {
-                        return index == TranslateXIndex ? inline.value.x.value : inline.value.y.value;
+                        return index == TranslateXIndex
+                            ? Pixels(inline.value.x, element.layout.width)
+                            : Pixels(inline.value.y, element.layout.height);
                     }
 
                     Vector3 resolved = element.resolvedStyle.translate;
@@ -98,8 +100,27 @@ namespace BrunoCPF.Glint
             }
         }
 
-        /// <summary>Clears the inline style properties behind <paramref name="mask"/>, returning them to USS.</summary>
-        internal static void Clear(VisualElement element, int mask)
+        /// <summary>
+        /// A translate length in pixels. Percentages resolve against <paramref name="size"/> (the element's own width or
+        /// height, as in CSS); before the first layout they count as zero.
+        /// </summary>
+        internal static float Pixels(Length length, float size)
+        {
+            if (length.unit != LengthUnit.Percent)
+            {
+                return length.value;
+            }
+
+            return float.IsNaN(size) ? 0f : length.value * size / 100f;
+        }
+
+        /// <summary>
+        /// Clears the inline style behind the channels in <paramref name="mask"/>, returning them to USS. Translate and
+        /// scale are one style property each for two channels: when another motion still drives the other axis
+        /// (<paramref name="kept"/>), the cleared axis is written as its neutral value and the kept axis keeps its
+        /// value, so the property is only cleared once neither axis is driven.
+        /// </summary>
+        internal static void Clear(VisualElement element, int mask, int kept = 0)
         {
             IStyle style = element.style;
             if ((mask & (1 << OpacityIndex)) != 0)
@@ -109,12 +130,30 @@ namespace BrunoCPF.Glint
 
             if ((mask & TranslateMask) != 0)
             {
-                style.translate = StyleKeyword.Null;
+                if ((kept & ~mask & TranslateMask) == 0)
+                {
+                    style.translate = StyleKeyword.Null;
+                }
+                else
+                {
+                    float x = (mask & (1 << TranslateXIndex)) != 0 ? 0f : Read(element, TranslateXIndex);
+                    float y = (mask & (1 << TranslateYIndex)) != 0 ? 0f : Read(element, TranslateYIndex);
+                    style.translate = new Translate(new Length(x), new Length(y));
+                }
             }
 
             if ((mask & ScaleMask) != 0)
             {
-                style.scale = StyleKeyword.Null;
+                if ((kept & ~mask & ScaleMask) == 0)
+                {
+                    style.scale = StyleKeyword.Null;
+                }
+                else
+                {
+                    float x = (mask & (1 << ScaleXIndex)) != 0 ? 1f : Read(element, ScaleXIndex);
+                    float y = (mask & (1 << ScaleYIndex)) != 0 ? 1f : Read(element, ScaleYIndex);
+                    style.scale = new Scale(new Vector2(x, y));
+                }
             }
 
             if ((mask & (1 << RotateIndex)) != 0)

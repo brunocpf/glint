@@ -213,7 +213,7 @@ namespace BrunoCPF.Glint.Tests
             Assert.That(grandchild.GetGlintClock(), Is.SameAs(inner));
             child.SetGlintClock(null);
             Assert.That(grandchild.GetGlintClock(), Is.SameAs(scene.Clock));
-            Assert.That(new VisualElement().GetGlintClock(), Is.SameAs(Glint.Clock));
+            Assert.That(new VisualElement().GetGlintClock(), Is.SameAs(GlintMotion.Clock));
         }
 
         [Test]
@@ -221,7 +221,7 @@ namespace BrunoCPF.Glint.Tests
         {
             GlintClock clock = GlintClock.Manual();
             Assert.That(clock.SetsShaderTime, Is.False);
-            Assert.That(Glint.Clock.SetsShaderTime, Is.True);
+            Assert.That(GlintMotion.Clock.SetsShaderTime, Is.True);
             clock.SetsShaderTime = true;
             clock.Advance(0.5f);
             Assert.That(Shader.GetGlobalFloat(GlintClock.ShaderTimeProperty), Is.EqualTo(0.5f).Within(1e-4f));
@@ -232,14 +232,14 @@ namespace BrunoCPF.Glint.Tests
         [Test]
         public void ResetStaticsReplacesSharedState()
         {
-            GlintClock before = Glint.Clock;
+            GlintClock before = GlintMotion.Clock;
             VisualElement element = new VisualElement();
             element.SetGlintClock(GlintClock.Manual());
-            Glint.AutoStep = false;
-            Glint.ResetStatics();
-            Assert.That(Glint.Clock, Is.Not.SameAs(before));
-            Assert.That(Glint.AutoStep, Is.True);
-            Assert.That(element.GetGlintClock(), Is.SameAs(Glint.Clock));
+            GlintMotion.AutoStep = false;
+            GlintMotion.ResetStatics();
+            Assert.That(GlintMotion.Clock, Is.Not.SameAs(before));
+            Assert.That(GlintMotion.AutoStep, Is.True);
+            Assert.That(element.GetGlintClock(), Is.SameAs(GlintMotion.Clock));
         }
 
         [Test]

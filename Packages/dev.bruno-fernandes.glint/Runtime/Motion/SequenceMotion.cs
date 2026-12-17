@@ -37,7 +37,7 @@ namespace BrunoCPF.Glint
         {
             if (State == MotionState.Done)
             {
-                throw new InvalidOperationException(GlintErrors.Format("GL0140", "This sequence has already finished; start a new one with Glint.Sequence()."));
+                throw new InvalidOperationException(GlintErrors.Format("GL0140", "This sequence has already finished; start a new one with GlintMotion.Sequence()."));
             }
 
             if (newStage || _stages.Count == 0)

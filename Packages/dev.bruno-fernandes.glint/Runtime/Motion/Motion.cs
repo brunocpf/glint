@@ -201,6 +201,12 @@ namespace BrunoCPF.Glint
                 return;
             }
 
+            if (!completed && Primed && !Begun)
+            {
+                // Cancelled before its first step: nothing ran yet, so put back the style the first-frame write replaced.
+                Unprime();
+            }
+
             State = MotionState.Done;
             Version++;
             Held = false;
@@ -324,6 +330,22 @@ namespace BrunoCPF.Glint
 
         protected virtual void OnBegin()
         {
+        }
+
+        /// <summary>
+        /// Clears the inline style of this motion's channels at its end (Fill None), returning them to USS. Channels that
+        /// share a style property with one another motion still drives (translate X/Y, scale X/Y) are cleared to
+        /// neutral instead, so the other motion's axis is kept.
+        /// </summary>
+        protected void ClearStyle()
+        {
+            VisualElement? target = Target;
+            if (target == null || Channels == 0)
+            {
+                return;
+            }
+
+            StyleChannels.Clear(target, Channels, Clock.ChannelsOn(target, this));
         }
 
         /// <summary>Captures start values (current style for to-only channels and missing keyframe ends).</summary>

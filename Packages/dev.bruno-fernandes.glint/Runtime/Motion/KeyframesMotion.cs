@@ -69,9 +69,9 @@ namespace BrunoCPF.Glint
 
         protected override void OnEnd(bool completed)
         {
-            if (completed && Target != null && Channels != 0 && !FillsForwards)
+            if (completed && !FillsForwards)
             {
-                StyleChannels.Clear(Target, Channels);
+                ClearStyle();
             }
         }
 

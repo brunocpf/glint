@@ -7,20 +7,24 @@ namespace BrunoCPF.Glint
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public static class Glint
+    public static class GlintMotion
     {
         /// <summary>Default duration in seconds of <c>FadeIn</c> and <c>FadeOut</c>.</summary>
         public const float DefaultDuration = 0.2f;
 
-        /// <summary>Iteration count that never ends, for <c>Play(..., iterations: Glint.Infinite)</c>.</summary>
+        /// <summary>Iteration count that never ends, for <c>Play(..., iterations: GlintMotion.Infinite)</c>.</summary>
         public const float Infinite = float.PositiveInfinity;
 
         private static GlintClock? _clock;
 
-        /// <summary>The shared clock. Stepped once a frame with unscaled time in Play mode and players; never in Edit mode.</summary>
+        /// <summary>
+        /// The shared clock. Stepped once a frame with unscaled time: from the player loop in Play mode and players, and
+        /// from the editor update in Edit mode, so editor windows animate too. Each automatic step is clamped to
+        /// <see cref="GlintClock.MaxAutoStep"/>. Its motions are cancelled when Play mode starts or ends.
+        /// </summary>
         public static GlintClock Clock => _clock ??= new GlintClock(true);
 
-        /// <summary>When false, the player loop stops stepping <see cref="Clock"/> so you can step it yourself. Defaults to true.</summary>
+        /// <summary>When false, neither the player loop nor the editor update steps <see cref="Clock"/>, so you can step it yourself. Defaults to true.</summary>
         public static bool AutoStep { get; set; } = true;
 
         /// <summary>Tweens a value on the shared clock; see <see cref="GlintClock.Tween"/>.</summary>
@@ -40,13 +44,20 @@ namespace BrunoCPF.Glint
         /// <returns>The sequence.</returns>
         public static Sequence Sequence() => Clock.Sequence();
 
-        /// <summary>Resets all static state. Runs automatically when entering Play mode (Domain Reload may be disabled).</summary>
+        /// <summary>
+        /// Resets all static state, cancelling the shared clock's motions first. Runs automatically when Play mode starts
+        /// (Domain Reload may be disabled) and, in the editor, when it ends, so motions on play-mode elements never run on
+        /// in Edit mode.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetStatics()
         {
+            GlintClock? old = _clock;
             _clock = null;
+            old?.CancelAll();
             AutoStep = true;
             GlintExtensions.ResetStatics();
+            ElementTracker.ResetStatics();
         }
     }
 }

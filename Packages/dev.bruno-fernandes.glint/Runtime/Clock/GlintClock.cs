@@ -8,16 +8,27 @@ using UnityEngine.UIElements;
 namespace BrunoCPF.Glint
 {
     /// <summary>
-    /// A deterministic, steppable clock. Every Glint motion runs on one. <see cref="Glint.Clock"/> is stepped from the
-    /// player loop in Play mode and players; <see cref="Manual"/> clocks only move when you call <see cref="Step"/>,
+    /// A deterministic, steppable clock. Every Glint motion runs on one. <see cref="GlintMotion.Clock"/> is stepped every frame
+    /// (player loop in Play mode and players, editor update in Edit mode); <see cref="Manual"/> clocks only move when you call <see cref="Step"/>,
     /// <see cref="Advance"/> or <see cref="Settle"/>, which makes tests and captures exact.
     /// A motion created between steps joins the next step with that step's full delta; a motion created during a step
-    /// (in a callback) joins the step after.
+    /// (in a callback) joins the step after. A motion on an element that leaves its panel is cancelled, as CSS cancels
+    /// the animations of an element removed from the document.
     /// </summary>
     public sealed class GlintClock
     {
-        /// <summary>Name of the global shader float that carries <see cref="Time"/>.</summary>
+        /// <summary>Name of the global shader float that carries <see cref="Time"/>, wrapped to <see cref="ShaderTimePeriod"/>.</summary>
         public const string ShaderTimeProperty = "_GlintTime";
+
+        /// <summary>
+        /// Seconds after which <c>_GlintTime</c> wraps back to zero (one hour). A float shader time loses precision as it
+        /// grows, so it is sent as <c>Time % ShaderTimePeriod</c>; loops whose period divides an hour (0.5, 1, 2, 3, 4, 5,
+        /// 6, 10, 12, 15, 30, 60 s and so on) stay seamless across the wrap.
+        /// </summary>
+        public const double ShaderTimePeriod = 3600d;
+
+        /// <summary>Default of <see cref="MaxAutoStep"/>: 0.1 s.</summary>
+        public const float DefaultMaxAutoStep = 0.1f;
 
         private static readonly int _shaderTimeId = Shader.PropertyToID(ShaderTimeProperty);
 
@@ -30,6 +41,7 @@ namespace BrunoCPF.Glint
         private int _nextId;
         private bool _inStep;
         private bool _dirty;
+        private float _maxAutoStep = DefaultMaxAutoStep;
 
         internal GlintClock(bool setsShaderTime)
         {
@@ -42,8 +54,29 @@ namespace BrunoCPF.Glint
         /// <summary>When on, motions with <see cref="Reduced.Instant"/> jump to their end state once their delay has passed.</summary>
         public bool ReducedMotion { get; set; }
 
-        /// <summary>When on, every step sets the global shader float <c>_GlintTime</c> to <see cref="Time"/>. On for <see cref="Glint.Clock"/>, off for manual clocks.</summary>
+        /// <summary>When on, every step sets the global shader float <c>_GlintTime</c> to <see cref="Time"/>. On for <see cref="GlintMotion.Clock"/>, off for manual clocks.</summary>
         public bool SetsShaderTime { get; set; }
+
+        /// <summary>
+        /// The longest delta, in seconds, that one automatic step of <see cref="GlintMotion.Clock"/> (player loop or
+        /// editor update) advances. A frame after a hitch, a breakpoint or an unfocused editor is clamped to it, so motion
+        /// resumes where it was instead of jumping. Explicit <see cref="Step"/>, <see cref="Advance"/> and
+        /// <see cref="Settle"/> calls are never clamped. Defaults to <see cref="DefaultMaxAutoStep"/>.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">GL0150: the value is not a finite number above zero.</exception>
+        public float MaxAutoStep
+        {
+            get => _maxAutoStep;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), GlintErrors.Format("GL0150", "MaxAutoStep must be a finite number of seconds above zero."));
+                }
+
+                _maxAutoStep = value;
+            }
+        }
 
         /// <summary>Motions on this clock that have not finished, including pending and held ones.</summary>
         public int ActiveCount { get; private set; }
@@ -99,7 +132,7 @@ namespace BrunoCPF.Glint
                 Time += delta;
                 if (SetsShaderTime)
                 {
-                    Shader.SetGlobalFloat(_shaderTimeId, (float)Time);
+                    Shader.SetGlobalFloat(_shaderTimeId, ShaderTime(Time));
                 }
 
                 for (int i = 0; i < _motions.Count; i++)
@@ -260,6 +293,20 @@ namespace BrunoCPF.Glint
             return builder.ToString();
         }
 
+        /// <summary><paramref name="time"/> wrapped to <see cref="ShaderTimePeriod"/>, as sent to <c>_GlintTime</c>.</summary>
+        internal static float ShaderTime(double time) => (float)(time % ShaderTimePeriod);
+
+        /// <summary>Steps by an automatic frame delta, clamped to <see cref="MaxAutoStep"/>.</summary>
+        internal void AutoStep(float delta)
+        {
+            if (!(delta >= 0f))
+            {
+                delta = 0f;
+            }
+
+            Step(Math.Min(delta, _maxAutoStep));
+        }
+
         internal static float CheckTime(float seconds, string name)
         {
             if (!(seconds >= 0f) || float.IsInfinity(seconds))
@@ -293,6 +340,10 @@ namespace BrunoCPF.Glint
             motion.ReadyStep = JoinStep;
             _motions.Add(motion);
             ActiveCount++;
+            if (motion.Target != null)
+            {
+                ElementTracker.Track(motion.Target, this);
+            }
         }
 
         /// <summary>Moves a pending motion from its clock to this one.</summary>
@@ -341,6 +392,22 @@ namespace BrunoCPF.Glint
                     other.Finish(false);
                 }
             }
+        }
+
+        /// <summary>The style channels that motions other than <paramref name="except"/> drive on <paramref name="target"/>.</summary>
+        internal int ChannelsOn(VisualElement target, Motion except)
+        {
+            int channels = 0;
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion other = _motions[i];
+                if (other != except && other.State != MotionState.Done && other.Target == target)
+                {
+                    channels |= other.Channels;
+                }
+            }
+
+            return channels;
         }
 
         internal int CountIn(GlintGroup group)

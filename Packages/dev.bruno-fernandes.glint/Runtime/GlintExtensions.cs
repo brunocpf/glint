@@ -6,7 +6,12 @@ using UnityEngine.UIElements;
 
 namespace BrunoCPF.Glint
 {
-    /// <summary>Motion entry points on <see cref="VisualElement"/>: <c>Animate</c>, <c>FadeIn</c>, <c>FadeOut</c>, <c>Play</c>, <c>Stagger</c>, stopping, and per-tree clocks.</summary>
+    /// <summary>
+    /// Motion entry points on <see cref="VisualElement"/>: <c>Animate</c>, <c>FadeIn</c>, <c>FadeOut</c>, <c>Play</c>,
+    /// <c>Stagger</c>, stopping, and per-tree clocks. An element that leaves its panel has its motions cancelled, as CSS
+    /// does for an element removed from the document; this includes moving it to another parent. Elements that were
+    /// never in a panel animate directly.
+    /// </summary>
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
@@ -33,14 +38,14 @@ namespace BrunoCPF.Glint
         /// <param name="element">The element.</param>
         /// <param name="duration">Seconds; defaults to 0.2.</param>
         /// <returns>The builder.</returns>
-        public static MotionBuilder FadeIn(this VisualElement element, float duration = Glint.DefaultDuration) =>
+        public static MotionBuilder FadeIn(this VisualElement element, float duration = GlintMotion.DefaultDuration) =>
             element.Animate(duration).OpacityFromInlineOrZero(1f).Reduced(Reduced.Keep);
 
         /// <summary>Fades opacity from its current value to 0 with <see cref="Ease.Out"/> and keeps it there (Fill Forwards). Kept under reduced motion.</summary>
         /// <param name="element">The element.</param>
         /// <param name="duration">Seconds; defaults to 0.2.</param>
         /// <returns>The builder.</returns>
-        public static MotionBuilder FadeOut(this VisualElement element, float duration = Glint.DefaultDuration) =>
+        public static MotionBuilder FadeOut(this VisualElement element, float duration = GlintMotion.DefaultDuration) =>
             element.Animate(duration).Opacity(0f).Fill(Fill.Forwards).Reduced(Reduced.Keep);
 
         /// <summary>Plays <paramref name="keyframes"/> on <paramref name="element"/>, like a CSS <c>animation</c>.</summary>
@@ -49,7 +54,7 @@ namespace BrunoCPF.Glint
         /// <param name="duration">Seconds per iteration.</param>
         /// <param name="delay">Seconds before the first iteration.</param>
         /// <param name="fill">CSS <c>animation-fill-mode</c>.</param>
-        /// <param name="iterations">Number of iterations, fractional allowed; <see cref="Glint.Infinite"/> loops forever.</param>
+        /// <param name="iterations">Number of iterations, fractional allowed; <see cref="GlintMotion.Infinite"/> loops forever.</param>
         /// <param name="direction">CSS <c>animation-direction</c>.</param>
         /// <param name="ease">Default segment easing; CSS <c>ease</c> when null.</param>
         /// <param name="reduced">What reduced motion does.</param>
@@ -139,35 +144,27 @@ namespace BrunoCPF.Glint
                 index++;
             }
 
-            (clock ?? Glint.Clock).Add(all);
+            (clock ?? GlintMotion.Clock).Add(all);
             return new MotionHandle(all, all.Version);
         }
 
-        /// <summary>Stops every motion on <paramref name="element"/> (its clock and the shared clock).</summary>
+        /// <summary>Stops every motion on <paramref name="element"/>, on every clock and group that runs one.</summary>
         /// <param name="element">The element.</param>
         /// <param name="complete">True jumps each motion to its end; false cancels where it is.</param>
         /// <returns>How many motions were stopped.</returns>
         public static int StopAnimations(this VisualElement element, bool complete = false)
         {
             CheckElement(element);
-            GlintClock clock = element.GetGlintClock();
-            int stopped = clock.Stop(element, complete);
-            if (clock != Glint.Clock)
-            {
-                stopped += Glint.Clock.Stop(element, complete);
-            }
-
-            return stopped;
+            return ElementTracker.Stop(element, complete);
         }
 
-        /// <summary>True when a motion targets <paramref name="element"/> on its clock or the shared clock.</summary>
+        /// <summary>True when a motion on any clock targets <paramref name="element"/>.</summary>
         /// <param name="element">The element.</param>
         /// <returns>True while animating.</returns>
         public static bool IsAnimating(this VisualElement element)
         {
             CheckElement(element);
-            GlintClock clock = element.GetGlintClock();
-            return clock.HasMotionOn(element) || (clock != Glint.Clock && Glint.Clock.HasMotionOn(element));
+            return ElementTracker.IsAnimating(element);
         }
 
         /// <summary>Makes motions started on <paramref name="element"/> and its descendants run on <paramref name="clock"/>; null removes the override.</summary>
@@ -189,7 +186,7 @@ namespace BrunoCPF.Glint
             }
         }
 
-        /// <summary>The clock motions on <paramref name="element"/> use: the nearest override on it or an ancestor, else <see cref="Glint.Clock"/>. Resolved when a motion is created.</summary>
+        /// <summary>The clock motions on <paramref name="element"/> use: the nearest override on it or an ancestor, else <see cref="GlintMotion.Clock"/>. Resolved when a motion is created.</summary>
         /// <param name="element">The element.</param>
         /// <returns>The clock.</returns>
         public static GlintClock GetGlintClock(this VisualElement element)
@@ -206,7 +203,7 @@ namespace BrunoCPF.Glint
                 }
             }
 
-            return Glint.Clock;
+            return GlintMotion.Clock;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

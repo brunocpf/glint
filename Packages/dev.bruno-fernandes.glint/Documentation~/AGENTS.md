@@ -6,7 +6,10 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 
 - Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
 - In tests and captures use `GlintClock.Manual()`, `root.SetGlintClock(clock)` and `clock.Advance(seconds)`
-  or `clock.Settle()`. The shared clock does not move in Edit mode.
+  or `clock.Settle()`. The shared clock also steps in Edit mode (editor windows animate), clamped to `MaxAutoStep`.
+- The static entry class is `GlintMotion` (`GlintMotion.Clock`, `GlintMotion.Tween`), not `Glint`.
+- Motions on an element that leaves its panel are cancelled (CSS semantics); awaiters resume. Restart motion after
+  re-adding a moved element.
 - Configure a `MotionBuilder` in the statement that creates it; it starts on the next step (GL0103 otherwise).
 - Default `Fill.None` clears inline style at the end. Use `Fill.Forwards` to keep an end state (exits).
 - Respect reduced motion: movement defaults to `Reduced.Instant`; use `Reduced.Keep` only where the design keeps it.
@@ -20,8 +23,8 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 | `GlintExtensions` (on `VisualElement`) | `Animate(seconds)`, `FadeIn(seconds = 0.2)`, `FadeOut(seconds = 0.2)`, `Play(keyframes, duration, delay, fill, iterations, direction, ease, reduced, group)`, `StopAnimations(complete)`, `IsAnimating()`, `SetGlintClock(clock)`, `GetGlintClock()`; on `IEnumerable<VisualElement>`: `Stagger(interval, (el, i) => handle)` |
 | `MotionBuilder` (struct) | channels `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (each also to-only), `Custom(from, to, apply)`; options `Ease`, `Duration`, `Delay`, `Loop(count = -1)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete`; `Handle`, `IsActive`, `Cancel`, `Complete`, `GetAwaiter`; converts to `MotionHandle` |
 | `MotionHandle` (struct) | `IsActive`, `Cancel()`, `Complete()`, `GetAwaiter()`, `None`, `ToString()` |
-| `Glint` (static) | `Clock`, `AutoStep`, `Tween(from, to, seconds, apply)`, `Wait(seconds)`, `Sequence()`, `DefaultDuration`, `Infinite` |
-| `GlintClock` | `Manual()`, `Time`, `ReducedMotion`, `SetsShaderTime`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
+| `GlintMotion` (static) | `Clock`, `AutoStep`, `Tween(from, to, seconds, apply)`, `Wait(seconds)`, `Sequence()`, `DefaultDuration`, `Infinite` |
+| `GlintClock` | `Manual()`, `Time`, `ReducedMotion`, `SetsShaderTime`, `MaxAutoStep`, `DefaultMaxAutoStep`, `ShaderTimePeriod`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
 | `GlintGroup` | `Name`, `Clock`, `Paused`, `TimeScale`, `ActiveCount`, `CancelAll()` |
 | `Keyframes` | `At(offset, f => f.Opacity(..).Scale(..), ease?)`, `Play(element, ...)`, `Apply(element, progress, ease?)`, static `Pulse(time, period, ease)` |
 | `KeyframeBuilder` (struct) | `Opacity`, `TranslateX`, `TranslateY`, `Translate`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` |

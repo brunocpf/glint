@@ -11,9 +11,14 @@ panel.FadeIn();   // 0.2 s, Ease.Out, from 0 to 1, on the shared clock
 panel.FadeOut();  // 0.2 s, Ease.Out, from the current opacity to 0, and stays at 0
 ```
 
-No setup: in Play mode and in players, `Glint.Clock` is stepped once a frame from the player loop with
+No setup: in Play mode and in players, `GlintMotion.Clock` is stepped once a frame from the player loop with
 unscaled time, just before UI Toolkit repaints its panels, so motion started in `Update`, `LateUpdate` or a UI
-event shows in the same frame. In Edit mode the shared clock does not move; step a clock yourself (section 5).
+event shows in the same frame. In Edit mode it is stepped from `EditorApplication.update`, so editor windows and
+inspectors animate too. Each automatic step is clamped to `GlintMotion.Clock.MaxAutoStep` (0.1 s by default), so
+motion resumes smoothly after a hitch, a breakpoint or an unfocused editor instead of jumping ahead.
+
+> The static entry class is `GlintMotion` (not `Glint`), so `GlintMotion.Clock` resolves the same way from any
+> namespace, including other `BrunoCPF.*` namespaces where `Glint` would name the namespace.
 
 ## 2. Tweens and the fluent API
 
@@ -41,12 +46,19 @@ left with none is cancelled), so `FadeIn` during a `FadeOut` just takes over.
 Value tweens need no element:
 
 ```csharp
-Glint.Tween(0f, 100f, 0.5f, v => bar.style.width = Length.Percent(v)).Ease(Ease.InOut);
+GlintMotion.Tween(0f, 100f, 0.5f, v => bar.style.width = Length.Percent(v)).Ease(Ease.InOut);
 ```
 
 Every motion gives a `MotionHandle` (builders convert implicitly): `IsActive`, `Cancel()` (stop where it is),
-`Complete()` (jump to the end, apply fill, run `OnComplete`), and `await`. `card.StopAnimations(complete: true)`
-stops everything on an element.
+`Complete()` (jump to the end, apply fill, run `OnComplete`), and `await`. A motion cancelled before its first step
+puts back the inline style its first-frame write replaced. `card.StopAnimations(complete: true)` stops every
+motion on an element, on every clock and group, and `card.IsAnimating()` checks them all.
+
+Translate channels animate in pixels. A percentage translate already on the element (inline or from USS) is read
+as pixels of the element's own size, as CSS resolves it; before the element's first layout it counts as zero.
+Translate X/Y and scale X/Y share one style property each: when a motion on one axis ends while another motion
+still drives the other axis, the ended axis goes to its neutral value (0 or 1) and the property is cleared once no
+motion drives either axis.
 
 ## 3. Keyframes, easing and fill modes
 
@@ -57,7 +69,7 @@ static readonly Keyframes Pop = new Keyframes()
     .At(1.0f, f => f.Scale(1f).Opacity(1f));
 
 badge.Play(Pop, 0.4f, fill: Fill.Both);
-badge.Play(Pop, 0.4f, delay: 0.1f, iterations: Glint.Infinite, direction: PlaybackDirection.Alternate);
+badge.Play(Pop, 0.4f, delay: 0.1f, iterations: GlintMotion.Infinite, direction: PlaybackDirection.Alternate);
 ```
 
 Keyframes work like CSS `@keyframes`: each channel is its own track, a track missing its 0 or 1 key uses the
@@ -90,7 +102,7 @@ hp.Jump(100f);     // no animation
 A `Sequence` runs stages one after another. Motions passed in are held until their stage starts:
 
 ```csharp
-Glint.Sequence()
+GlintMotion.Sequence()
     .Then(title.FadeIn())
     .With(subtitle.Animate(0.3f).TranslateX(-24f, 0f))
     .Then(0.1f)                                   // pause
@@ -108,7 +120,7 @@ Use `Fill.Backwards` or `Fill.Both` in staggers so waiting items show their firs
 ## 5. Clocks and groups
 
 ```csharp
-var battle = Glint.Clock.Group("battle");
+var battle = GlintMotion.Clock.Group("battle");
 enemy.Animate(0.4f).In(battle).Scale(1f, 1.1f);
 battle.Paused = true;            // freezes battle motion only; battle.TimeScale = 0.5f slows it
 
@@ -129,16 +141,28 @@ Rules that make stepping exact:
   delay without `Fill.Backwards`/`Both`, a sequence holding the motion, or reduced motion that will jump it
   leaves the style untouched until the motion starts.
 - Awaiters and `OnComplete` run on the step that finishes the motion (or immediately on `Cancel`/`Complete`).
-- `Glint.Clock` also sets the global shader float `_GlintTime` every step (`SetsShaderTime`).
-- `Glint.AutoStep = false` stops the player loop from stepping the shared clock.
+- `GlintMotion.Clock` also sets the global shader float `_GlintTime` every step (`SetsShaderTime`). It carries
+  `Time % GlintClock.ShaderTimePeriod` (one hour), because a float loses sub-millisecond precision after a few
+  hours; loops whose period divides an hour (1, 2, 3, 4, 5, 6, 10, 12, 15, 30, 60 s...) stay seamless.
+- `GlintMotion.AutoStep = false` stops the player loop and the editor update from stepping the shared clock.
+- `MaxAutoStep` only clamps automatic steps; `Step`, `Advance` and `Settle` always use the delta you pass.
 
 Elements resolve their clock when a motion is created, by walking up to the nearest `SetGlintClock`. Elements
 do not need to be attached to a panel: style writes work on detached elements.
 
+### Element lifetime
+
+Motion follows CSS: when an element leaves its panel (it, or an ancestor, is removed from the hierarchy, or its
+`UIDocument` or window closes), every motion on it is cancelled, on every clock. Cancelled motions leave the
+inline style as last written, skip `OnComplete` and resume their awaiters, so `await card.FadeIn()` never hangs on
+a removed card. Moving an element to another parent detaches it too, so its motions stop; start them again after
+adding it if you need them. Reordering children (`BringToFront`, `PlaceBehind`, `Sort`) keeps the element in its
+panel and its motions running. Elements that were never in a panel are not watched until they are added to one.
+
 ## 6. Reduced motion
 
 ```csharp
-Glint.Clock.ReducedMotion = true;
+GlintMotion.Clock.ReducedMotion = true;
 hint.Animate(1.2f).Opacity(0.4f, 1f).Loop().Reduced(Reduced.Keep);
 ```
 
@@ -151,7 +175,8 @@ preference.
 
 Glint works with Enter Play Mode Options. Its static state (the shared clock, `AutoStep`, element clock
 overrides) resets in `RuntimeInitializeLoadType.SubsystemRegistration`, and the player-loop driver removes any
-earlier copy of itself before inserting, so it never runs twice.
+earlier copy of itself before inserting, so it never runs twice. The shared clock's motions are cancelled when
+Play mode starts and again when it ends, so motions started in Play mode never keep running in Edit mode.
 
 ## 8. Recipes and reference
 

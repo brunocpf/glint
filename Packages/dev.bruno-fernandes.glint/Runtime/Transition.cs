@@ -53,7 +53,7 @@ namespace BrunoCPF.Glint
         /// <summary>Reduced-motion behaviour; defaults to <see cref="BrunoCPF.Glint.Reduced.Instant"/>.</summary>
         public Reduced Reduced { get; set; }
 
-        /// <summary>Clock to run on; null uses <see cref="Glint.Clock"/>. Ignored when <see cref="Group"/> is set.</summary>
+        /// <summary>Clock to run on; null uses <see cref="GlintMotion.Clock"/>. Ignored when <see cref="Group"/> is set.</summary>
         public GlintClock? Clock { get; set; }
 
         /// <summary>Optional group (its clock is used).</summary>
@@ -87,7 +87,7 @@ namespace BrunoCPF.Glint
                 return default;
             }
 
-            GlintClock clock = Group?.Clock ?? Clock ?? Glint.Clock;
+            GlintClock clock = Group?.Clock ?? Clock ?? GlintMotion.Clock;
             TweenMotion motion = clock.RentTween(_duration);
             motion.Ease = Ease;
             motion.Delay = _delay;

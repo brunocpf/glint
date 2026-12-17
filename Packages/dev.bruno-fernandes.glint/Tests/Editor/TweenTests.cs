@@ -233,7 +233,7 @@ namespace BrunoCPF.Glint.Tests
             MotionHandle handle = panel.FadeIn();
             scene.Clock.Step(1f / 60f);
             Assert.That(TestScene.Opacity(panel), Is.GreaterThan(0f).And.LessThan(0.5f));
-            scene.Clock.Advance(Glint.DefaultDuration);
+            scene.Clock.Advance(GlintMotion.DefaultDuration);
             Assert.That(handle.IsActive, Is.False);
             Assert.That(TestScene.OpacityInline(panel), Is.False);
         }

@@ -12,7 +12,7 @@ which embeds this package unchanged.
 - No dependencies. Lite must never depend on Pro.
 
 ## Rules (Asset Store guidelines in brackets)
-- Everything lives in namespace `BrunoCPF.Glint` (sub-namespaces only for `Testing`, `Tests`, `Editor`) [2.5.a].
+- Everything lives in namespace `BrunoCPF.Glint` (sub-namespaces only for `Tests` and `Editor`) [2.5.a].
 - XML docs on every public member; `tools/check_build.sh` fails on CS1591.
 - Every mutable static resets with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`,
   because Domain Reload may be disabled [2.5.h]. `tools/check_package.py` flags statics without a reset.

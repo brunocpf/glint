@@ -6,41 +6,109 @@ using UnityEngine.PlayerLoop;
 namespace BrunoCPF.Glint
 {
     /// <summary>
-    /// Steps <see cref="Glint.Clock"/> from the player loop with unscaled time, just before UI Toolkit repaints its
-    /// panels, so motion started in Update, LateUpdate or a UI event shows in the same frame. Play mode and players only.
+    /// Steps <see cref="GlintMotion.Clock"/> with unscaled time. In Play mode and players it runs from the player loop,
+    /// just before UI Toolkit repaints its panels, so motion started in Update, LateUpdate or a UI event shows in the
+    /// same frame. In Edit mode it runs from <c>EditorApplication.update</c>, so editor windows animate. Each step is
+    /// clamped to <see cref="GlintClock.MaxAutoStep"/>.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     internal static class GlintDriver
     {
+        /// <summary>The player-loop system the driver runs just before.</summary>
+        internal const string RepaintSystem = "UIElementsRepaintPanels";
+
+        /// <summary>True when the player loop had no <see cref="RepaintSystem"/> and the driver went to the end of Update.</summary>
+        internal static bool UsedFallback { get; private set; }
+
+#if UNITY_EDITOR
+        private static double _lastEditorTime = -1d;
+#endif
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         internal static void Install()
         {
             PlayerLoopSystem root = PlayerLoop.GetCurrentPlayerLoop();
             Remove(ref root);
             PlayerLoopSystem system = new PlayerLoopSystem { type = typeof(GlintDriver), updateDelegate = Tick };
-            if (!InsertBefore(ref root, typeof(PostLateUpdate), "UIElementsRepaintPanels", system))
+            UsedFallback = !InsertBefore(ref root, typeof(PostLateUpdate), RepaintSystem, system);
+            if (UsedFallback)
             {
                 InsertBefore(ref root, typeof(Update), null, system);
+                Debug.LogWarning(GlintErrors.Format("GL0170", "The player loop has no " + RepaintSystem + " system; Glint steps its shared clock at the end of Update instead, so motion started in LateUpdate shows a frame later."));
             }
 
             PlayerLoop.SetPlayerLoop(root);
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void ResetStatics()
+        {
+            UsedFallback = false;
+#if UNITY_EDITOR
+            _lastEditorTime = -1d;
+#endif
+        }
+
         private static void Tick()
         {
-            if (!Application.isPlaying || !Glint.AutoStep)
+            if (!Application.isPlaying || !GlintMotion.AutoStep)
             {
                 return;
             }
 
             try
             {
-                Glint.Clock.Step(Time.unscaledDeltaTime);
+                GlintMotion.Clock.AutoStep(Time.unscaledDeltaTime);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
             }
         }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void InstallEditor()
+        {
+            UnityEditor.EditorApplication.update -= EditorTick;
+            UnityEditor.EditorApplication.update += EditorTick;
+            UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        }
+
+        /// <summary>Steps the shared clock in Edit mode by the real time since the last editor update.</summary>
+        internal static void EditorTick()
+        {
+            double now = UnityEditor.EditorApplication.timeSinceStartup;
+            double last = _lastEditorTime;
+            _lastEditorTime = now;
+            if (Application.isPlaying || !GlintMotion.AutoStep || last < 0d)
+            {
+                return;
+            }
+
+            try
+            {
+                GlintMotion.Clock.AutoStep((float)(now - last));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
+
+        private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange change)
+        {
+            if (change == UnityEditor.PlayModeStateChange.EnteredEditMode)
+            {
+                // Motions started in Play mode target elements of panels that are gone; never run them on in Edit mode.
+                GlintMotion.ResetStatics();
+                _lastEditorTime = -1d;
+            }
+        }
+#endif
 
         private static void Remove(ref PlayerLoopSystem system)
         {

@@ -3,7 +3,6 @@
   "rootNamespace": "BrunoCPF.Glint.Tests",
   "references": [
     "BrunoCPF.Glint",
-    "BrunoCPF.Glint.Testing",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

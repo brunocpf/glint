@@ -65,7 +65,7 @@ namespace BrunoCPF.Glint
         /// <param name="duration">Seconds per iteration.</param>
         /// <param name="delay">Seconds before starting.</param>
         /// <param name="fill">Fill mode.</param>
-        /// <param name="iterations">Iterations; <see cref="Glint.Infinite"/> loops.</param>
+        /// <param name="iterations">Iterations; <see cref="GlintMotion.Infinite"/> loops.</param>
         /// <param name="direction">Direction.</param>
         /// <param name="ease">Default segment easing; CSS <c>ease</c> when null.</param>
         /// <param name="reduced">Reduced-motion behaviour.</param>

@@ -150,7 +150,7 @@ namespace BrunoCPF.Glint.Tests
             TestScene scene = new TestScene();
             VisualElement element = scene.Add("e");
             Keyframes fade = new Keyframes().At(0f, f => f.Opacity(0.4f)).At(1f, f => f.Opacity(1f));
-            MotionHandle handle = element.Play(fade, 1f, iterations: Glint.Infinite, direction: PlaybackDirection.Alternate, ease: Easing.Linear);
+            MotionHandle handle = element.Play(fade, 1f, iterations: GlintMotion.Infinite, direction: PlaybackDirection.Alternate, ease: Easing.Linear);
             scene.Clock.Advance(1.5f);
             Assert.That(TestScene.Opacity(element), Is.EqualTo(0.7f).Within(Tolerance));
             Assert.That(handle.IsActive, Is.True);

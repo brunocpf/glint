@@ -6,16 +6,18 @@
 - `element.FadeIn()` / `FadeOut()`: 0.2 s fades on the shared clock, no setup.
 - `element.Animate(seconds).Opacity(0f, 1f).TranslateY(16f, 0f).Ease(...).Delay(...)`: fluent tween over inline style; starts on the next step; awaitable; converts to `MotionHandle`.
 - `new Keyframes().At(offset, f => f.Scale(0.8f), ease)` and `element.Play(keyframes, seconds, fill: Fill.Both)`: CSS @keyframes with per-segment easing.
-- `Glint.Tween(from, to, seconds, v => ...)`, `new Transition(seconds, ease, apply).Set(target)`: value motion and retargeting transitions.
-- `Glint.Sequence().Then(...).With(...)`, `elements.Stagger(interval, (el, i) => ...)`.
+- `GlintMotion.Tween(from, to, seconds, v => ...)`, `new Transition(seconds, ease, apply).Set(target)`: value motion and retargeting transitions.
+- `GlintMotion.Sequence().Then(...).With(...)`, `elements.Stagger(interval, (el, i) => ...)`.
 - `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `CubicBezier.Css(...)`, `new Steps(4, StepPosition.JumpEnd)`, `Ease.Out`.
-- `Glint.Clock`, `Glint.Clock.Group("battle").Paused`, `Glint.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
+- `GlintMotion.Clock` (stepped in Play mode, players and Edit mode), `GlintMotion.Clock.Group("battle").Paused`, `GlintMotion.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
 - `GlintClock.Manual()`, `root.SetGlintClock(clock)`, `clock.Advance(seconds)`, `clock.Settle()`, `clock.Describe()`: deterministic stepping for tests and captures.
 
 ## Rules for agents
 - Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
 - Use a manual clock in tests and captures, and advance it explicitly.
 - Default fill clears inline style at the end; use `Fill.Forwards` to keep an end state.
+- The static entry class is `GlintMotion`, not `Glint`.
+- Motions on an element that leaves its panel are cancelled, as in CSS; awaiters resume.
 - Errors have codes (GL01xx); see Documentation~/errors.md.
 
 ## Docs

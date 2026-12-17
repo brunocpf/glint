@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BrunoCPF.Glint
 {
     /// <summary>
-    /// Fluent setup for a tween returned by <c>element.Animate(seconds)</c> and <see cref="Glint.Tween"/>. The motion
+    /// Fluent setup for a tween returned by <c>element.Animate(seconds)</c> and <see cref="GlintMotion.Tween"/>. The motion
     /// starts on its clock's next step without a terminal call; configure it in the same statement or frame. It can be
     /// awaited and converts implicitly to <see cref="MotionHandle"/>. Values follow CSS: channels write inline style;
     /// with <see cref="Fill.None"/> the inline values are cleared at the end.
@@ -286,7 +286,7 @@ namespace BrunoCPF.Glint
             TweenMotion motion = Editable();
             if (motion.Target == null)
             {
-                throw new InvalidOperationException(GlintErrors.Format("GL0104", "Style channels need an element; use element.Animate(...) instead of Glint.Tween(...)."));
+                throw new InvalidOperationException(GlintErrors.Format("GL0104", "Style channels need an element; use element.Animate(...) instead of GlintMotion.Tween(...)."));
             }
 
             return motion;

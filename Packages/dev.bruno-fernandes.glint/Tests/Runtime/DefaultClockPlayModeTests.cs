@@ -15,15 +15,15 @@ namespace BrunoCPF.Glint.Tests
             Assert.That(Application.isPlaying, Is.True);
             Assert.That(CountDrivers(PlayerLoop.GetCurrentPlayerLoop()), Is.EqualTo(1), "exactly one Glint driver in the player loop");
 
-            double start = Glint.Clock.Time;
+            double start = GlintMotion.Clock.Time;
             float value = 0f;
-            MotionHandle handle = Glint.Tween(0f, 1f, 0.05f, v => value = v);
+            MotionHandle handle = GlintMotion.Tween(0f, 1f, 0.05f, v => value = v);
             for (int frame = 0; frame < 5; frame++)
             {
                 yield return null;
             }
 
-            Assert.That(Glint.Clock.Time, Is.GreaterThan(start));
+            Assert.That(GlintMotion.Clock.Time, Is.GreaterThan(start));
             Assert.That(value, Is.GreaterThan(0f));
 
             float timeout = 2f;
@@ -40,17 +40,17 @@ namespace BrunoCPF.Glint.Tests
         [UnityTest]
         public IEnumerator AutoStepOffLeavesTheSharedClockAlone()
         {
-            Glint.AutoStep = false;
+            GlintMotion.AutoStep = false;
             try
             {
-                double start = Glint.Clock.Time;
+                double start = GlintMotion.Clock.Time;
                 yield return null;
                 yield return null;
-                Assert.That(Glint.Clock.Time, Is.EqualTo(start));
+                Assert.That(GlintMotion.Clock.Time, Is.EqualTo(start));
             }
             finally
             {
-                Glint.AutoStep = true;
+                GlintMotion.AutoStep = true;
             }
         }
 

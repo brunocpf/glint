@@ -6,31 +6,50 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Planned
+
+- A public channel-extension API, so other packages can add animatable channels that join overwrite, fill,
+  `StopAnimations`, `IsAnimating` and first-frame writes. Additive, so deferred past 0.1.0. Until then Glint FX
+  uses the internal motion API through `InternalsVisibleTo` (it is the same publisher's assembly).
+
+## [0.1.0] - unreleased
+
 ### Added
 
-- 0.1.0 motion core (milestone M1):
-  - `GlintClock`: deterministic, steppable clock; `Glint.Clock` stepped from the player loop with unscaled time
-    in Play mode and players; `GlintClock.Manual()`; `Step`, `Advance`, `Settle`, `Describe`; named groups with
-    `Paused` and `TimeScale`; `ReducedMotion`; global shader time `_GlintTime`; per-tree clocks via
-    `SetGlintClock`.
+- Motion core (milestone M1):
+  - `GlintClock`: deterministic, steppable clock; `GlintMotion.Clock` stepped with unscaled time from the player
+    loop in Play mode and players and from the editor update in Edit mode, each step clamped to `MaxAutoStep`
+    (0.1 s); `GlintClock.Manual()`; `Step`, `Advance`, `Settle`, `Describe`; named groups with
+    `Paused` and `TimeScale`; `ReducedMotion`; global shader time `_GlintTime` (wrapped every
+    `ShaderTimePeriod`, one hour); per-tree clocks via `SetGlintClock`.
+  - Element lifetime follows CSS: motions on an element that leaves its panel are cancelled on every clock and
+    their awaiters resume. The shared clock's motions are cancelled when Play mode starts and ends.
   - `element.Animate(seconds)` fluent tweens over opacity, translate, scale, rotate and custom values; `FadeIn`,
     `FadeOut`; CSS fill modes, delay, loops, direction; awaitable `MotionHandle` with `Cancel` and `Complete`;
     automatic per-channel overwrite of older motions on the same element.
   - `Keyframes` with per-channel tracks, per-segment easing, CSS missing-end semantics, iterations and
     direction; `Keyframes.Pulse`.
   - `Easing` with `CubicBezier`, CSS `steps()` and a CSS timing-function parser; named `Ease` set.
-  - `Transition`, `Sequence`, `Stagger`, `Glint.Tween`, `Glint.Wait`.
+  - `Transition`, `Sequence`, `Stagger`, `GlintMotion.Tween`, `GlintMotion.Wait`.
   - Coded errors (GL01xx), documentation, agent guide and four recipes.
   - Running motion allocates nothing per step (pooled per clock).
   - Element motions and keyframes write their first frame at creation (re-written after each chained option),
     so a motion started after the clock's step in a frame never flashes the element's un-animated style.
+    Cancelling one before its first step restores the inline style it replaced.
+  - `StopAnimations` and `IsAnimating` cover every clock and group that ran a motion on the element.
+  - Translate and scale axes end independently: a motion ending on one axis keeps the other axis of a newer
+    motion. Percentage translates are read in pixels of the element's size.
 - Package scaffold: assemblies, documentation stubs and checks.
 
 ### Notes on the planned API
 
+- The static entry class is `GlintMotion` (`GlintMotion.Clock`, `GlintMotion.Tween`, `GlintMotion.Infinite`). A
+  class named `Glint` beside the `BrunoCPF.Glint` namespace could not be reached as `Glint.Clock` from other
+  `BrunoCPF.*` namespaces.
 - `Translate` takes `Vector2` values (`Translate(from, to)` / `Translate(to)`); per-axis `TranslateX/Y` take floats.
 - `Loop(count)` counts total plays; `Loop()` (count -1) is infinite.
 - The alternate direction is `Alternate()` (CSS naming); `Direction(PlaybackDirection)` covers all four CSS values.
 - Keyframes play through `element.Play(...)` / `keyframes.Play(element, ...)` with optional arguments rather than a
   builder; the keyframe callback receives a `KeyframeBuilder` (avoids clashing with `UnityEngine.Keyframe`).
-- Elements not yet in a panel are animated directly; there is no deferral (GL0102 is reserved).
+- Elements not yet in a panel are animated directly; there is no deferral (GL0102 is reserved). Once in a panel,
+  leaving it cancels their motions.

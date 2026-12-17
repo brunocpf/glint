@@ -160,7 +160,8 @@ namespace BrunoCPF.Glint
             float[] values = new float[4];
             for (int i = 0; i < 4; i++)
             {
-                if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]))
+                // Overflowing text such as 1e999 parses to infinity on newer runtimes; CSS needs finite numbers.
+                if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || float.IsNaN(values[i]) || float.IsInfinity(values[i]))
                 {
                     return false;
                 }
