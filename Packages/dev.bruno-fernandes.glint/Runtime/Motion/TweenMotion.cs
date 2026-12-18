@@ -131,7 +131,7 @@ namespace BrunoCPF.Glint
                 _values[i] = _from[i] + ((_to[i] - _from[i]) * eased);
             }
 
-            StyleChannels.Write(target, Channels, _values);
+            WriteStyle(target, _values);
         }
 
         protected override void OnEnd(bool completed)

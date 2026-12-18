@@ -28,6 +28,8 @@ namespace BrunoCPF.Glint
         private List<Action>? _continuations;
         private bool _backwardsApplied;
         private InlineSnapshot _snapshot;
+        private InlineBase? _underlying;
+        private InlineBase.State _underlyingBeforePrime;
 
         internal GlintClock Clock { get; set; } = null!;
 
@@ -139,6 +141,7 @@ namespace BrunoCPF.Glint
             }
 
             _snapshot.Capture(Target, Channels);
+            CaptureUnderlying(Target, true);
             Primed = true;
             PrepareStart();
             ApplyStyle(Direct(0f, 0));
@@ -157,6 +160,9 @@ namespace BrunoCPF.Glint
             {
                 _snapshot.Restore(Target);
             }
+
+            _underlying?.Load(_underlyingBeforePrime);
+            _underlying = null;
         }
 
         internal void EnsureBegun()
@@ -167,6 +173,11 @@ namespace BrunoCPF.Glint
             }
 
             Begun = true;
+            if (!Primed && Target != null && Channels != 0)
+            {
+                CaptureUnderlying(Target, false);
+            }
+
             OnBegin();
         }
 
@@ -333,9 +344,10 @@ namespace BrunoCPF.Glint
         }
 
         /// <summary>
-        /// Clears the inline style of this motion's channels at its end (Fill None), returning them to USS. Channels that
-        /// share a style property with one another motion still drives (translate X/Y, scale X/Y) are cleared to
-        /// neutral instead, so the other motion's axis is kept.
+        /// Puts back the underlying inline style of this motion's channels at its end (Fill None), as CSS does: the
+        /// inline values the element had before Glint animated them, or none (its USS) if it had none. Channels that share
+        /// a style property with one another motion still drives (translate X/Y, scale X/Y) get their underlying axis
+        /// value instead, so the other motion's axis is kept.
         /// </summary>
         protected void ClearStyle()
         {
@@ -345,7 +357,14 @@ namespace BrunoCPF.Glint
                 return;
             }
 
-            StyleChannels.Clear(target, Channels, Clock.ChannelsOn(target, this));
+            StyleChannels.Restore(target, Channels, Clock.ChannelsOn(target, this), _underlying ?? InlineBase.Capture(target, Channels));
+        }
+
+        /// <summary>Writes this motion's style channels from <paramref name="values"/> (indexed by channel).</summary>
+        protected void WriteStyle(VisualElement target, float[] values)
+        {
+            StyleChannels.Write(target, Channels, values);
+            _underlying?.WroteChannels(target, Channels);
         }
 
         /// <summary>Captures start values (current style for to-only channels and missing keyframe ends).</summary>
@@ -380,6 +399,8 @@ namespace BrunoCPF.Glint
             Begun = false;
             Primed = false;
             _snapshot = default;
+            _underlying = null;
+            _underlyingBeforePrime = default;
             _backwardsApplied = false;
             Elapsed = 0d;
             Duration = 0f;
@@ -394,6 +415,17 @@ namespace BrunoCPF.Glint
             Channels = 0;
             _continuation = null;
             _continuations?.Clear();
+        }
+
+        private void CaptureUnderlying(VisualElement target, bool priming)
+        {
+            InlineBase? existing = InlineBase.Find(target);
+            if (priming)
+            {
+                _underlyingBeforePrime = existing != null ? existing.Save() : default;
+            }
+
+            _underlying = InlineBase.Capture(target, Channels);
         }
 
         private float EndProgress(double active)

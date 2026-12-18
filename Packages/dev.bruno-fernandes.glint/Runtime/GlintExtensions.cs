@@ -34,7 +34,7 @@ namespace BrunoCPF.Glint
             return new MotionBuilder(motion);
         }
 
-        /// <summary>Fades opacity in to 1 with <see cref="Ease.Out"/>: from 0, or from the current inline opacity if a fade left one. Kept under reduced motion. The inline opacity is cleared at the end (Fill None).</summary>
+        /// <summary>Fades opacity in to 1 with <see cref="Ease.Out"/>: from 0, or from the current inline opacity if a fade left one. Kept under reduced motion. At the end the opacity returns to its underlying value (Fill None): the inline opacity set before the fades, else USS.</summary>
         /// <param name="element">The element.</param>
         /// <param name="duration">Seconds; defaults to 0.2.</param>
         /// <returns>The builder.</returns>

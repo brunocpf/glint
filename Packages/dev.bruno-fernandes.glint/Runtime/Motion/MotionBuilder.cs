@@ -7,7 +7,8 @@ namespace BrunoCPF.Glint
     /// Fluent setup for a tween returned by <c>element.Animate(seconds)</c> and <see cref="GlintMotion.Tween"/>. The motion
     /// starts on its clock's next step without a terminal call; configure it in the same statement or frame. It can be
     /// awaited and converts implicitly to <see cref="MotionHandle"/>. Values follow CSS: channels write inline style;
-    /// with <see cref="Fill.None"/> the inline values are cleared at the end.
+    /// with <see cref="Fill.None"/> the element returns to its underlying value at the end (the inline value set before
+    /// the motion, else USS).
     /// </summary>
     public readonly struct MotionBuilder
     {

@@ -15,7 +15,7 @@
 ## Rules for agents
 - Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
 - Use a manual clock in tests and captures, and advance it explicitly.
-- Default fill clears inline style at the end; use `Fill.Forwards` to keep an end state.
+- Default fill returns to the underlying value (inline style set before the motion, else USS) at the end; use `Fill.Forwards` to keep an end state.
 - The static entry class is `GlintMotion`, not `Glint`.
 - Motions on an element that leaves its panel are cancelled, as in CSS; awaiters resume.
 - Errors have codes (GL01xx); see Documentation~/errors.md.

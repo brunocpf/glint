@@ -11,7 +11,7 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 - Motions on an element that leaves its panel are cancelled (CSS semantics); awaiters resume. Restart motion after
   re-adding a moved element.
 - Configure a `MotionBuilder` in the statement that creates it; it starts on the next step (GL0103 otherwise).
-- Default `Fill.None` clears inline style at the end. Use `Fill.Forwards` to keep an end state (exits).
+- Default `Fill.None` returns to the underlying value at the end (inline style set before the motion, else USS). Use `Fill.Forwards` to keep an end state (exits).
 - Respect reduced motion: movement defaults to `Reduced.Instant`; use `Reduced.Keep` only where the design keeps it.
 - Debug with `clock.Describe()` (plain text, one active motion per line) and `handle.ToString()`.
 - Errors carry codes `GL01xx`; see [errors.md](errors.md).

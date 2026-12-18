@@ -38,8 +38,11 @@ await card.Animate(0.32f)
 | `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (degrees) | `Ease`, `Duration`, `Delay`, `Loop(count = infinite)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete` |
 | Each also has a to-only form, `Opacity(1f)`, that starts from the current value | `Custom(from, to, v => ...)` animates anything |
 
-Values follow CSS: `from`/`to` are written as inline style each step. With the default `Fill.None` the inline
-values are cleared at the end so the element returns to its USS. Use `Fill.Forwards` for exits (`FadeOut` does).
+Values follow CSS: `from`/`to` are written as inline style each step. With the default `Fill.None` the element
+returns to its underlying value at the end: the inline value its code or UXML set before the motion started, or its
+USS when there was none. Values Glint wrote (a running or cancelled motion's frame, a forwards fill) don't count as
+underlying, so a motion that replaces another still returns to the value from before both. Use `Fill.Forwards` for
+exits (`FadeOut` does).
 When a motion starts on an element, older motions on the same element lose the channels it drives (a motion
 left with none is cancelled), so `FadeIn` during a `FadeOut` just takes over.
 
@@ -84,7 +87,7 @@ Easing is one type, `Easing`, accepted everywhere:
   families, `Ease.OutBounce`, `Ease.OutElastic`, and `Easing.Custom(t => ...)`.
 - `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `"ease-in-out"`, `"steps(4, jump-end)"`, `"linear"`.
 
-Fill modes are CSS `animation-fill-mode`: `None` (clear at the end), `Forwards` (keep the last frame),
+Fill modes are CSS `animation-fill-mode`: `None` (back to the underlying inline or USS value at the end), `Forwards` (keep the last frame),
 `Backwards` (show the first frame during the delay), `Both`.
 
 `Keyframes.Pulse(clock.Time, period, ease)` gives a 0 → 1 → 0 loop value for glows and breathing effects.

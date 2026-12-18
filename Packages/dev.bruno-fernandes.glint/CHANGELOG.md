@@ -15,6 +15,13 @@ All notable changes to this package are documented here. The format follows
 - `Sequence.In(group)` puts a sequence and every motion it starts in a group, so the group pauses, scales and seeks
   the whole sequence (GL0163 once it has started).
 
+### Fixed
+
+- A motion with `Fill.None` (CSS `animation-fill-mode: none`) no longer wipes inline opacity, translate, scale or
+  rotate that the element's code or UXML set before it started: at its end the element returns to that underlying
+  value, as in CSS, or to its USS when there was none. A motion that replaces another returns to the value from before
+  both, and a forwards fill's end value is not taken as underlying (`FadeIn` after `FadeOut` still ends on USS).
+
 ### Planned
 
 - A public channel-extension API, so other packages can add animatable channels that join overwrite, fill,
