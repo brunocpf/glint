@@ -25,9 +25,10 @@ which embeds this package unchanged.
 ## Art policy
 Samples, demos and marketing use only CC0 or public-domain art, Unity's free demo assets, or art generated
 procedurally by deterministic scripts. No attribution-required licences. No generative-AI images, icons or fonts.
-Fonts need a redistributable licence such as OFL. Every shipped art file is listed in the package's
-`art-manifest.json` (`{"<path>": {"license": "CC0|public-domain|unity-demo|procedural|OFL", "source": "...",
-"generator": "<script, for procedural>"}}`) and third-party ones in `Third-Party Notices.txt`.
+Fonts need a redistributable licence such as OFL. Every shipped art file would be listed in an
+`art-manifest.json` (none today: the package ships no art), as `{"<path>": {"license":
+"CC0|public-domain|unity-demo|procedural|OFL", "source": "...", "generator": "<script, for procedural>"}}`, and
+third-party ones in `Third-Party Notices.txt`.
 
 ## AI disclosure
 Code and docs are written with AI assistance; keep `Documentation~/ai-disclosure.md` accurate.

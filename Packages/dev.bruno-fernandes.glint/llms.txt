@@ -9,7 +9,7 @@
 - `GlintMotion.Tween(from, to, seconds, v => ...)`, `new Transition(seconds, ease, apply).Set(target)`: value motion and retargeting transitions.
 - `GlintMotion.Sequence().Then(...).With(...)`, `elements.Stagger(interval, (el, i) => ...)`.
 - `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `CubicBezier.Css(...)`, `new Steps(4, StepPosition.JumpEnd)`, `Ease.Out`.
-- `GlintMotion.Clock` (stepped in Play mode, players and Edit mode), `GlintMotion.Clock.Group("battle").Paused`, clock-wide `GlintMotion.Clock.Paused` / `TimeScale`, scrubbing with `group.Seek(time)` (+ `group.Rebuild` for backward, `sequence.In(group)`), `GlintMotion.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
+- `GlintMotion.Clock` (stepped in Play mode, players and Edit mode), `GlintMotion.Clock.Group("battle").Paused`, clock-wide `GlintMotion.Clock.Paused` / `TimeScale`, scrubbing with `group.Seek(time)` (`group.Time` is the group's own time) (+ `group.Rebuild` for backward, `sequence.In(group)`), `GlintMotion.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
 - `GlintClock.Manual()`, `root.SetGlintClock(clock)`, `clock.Advance(seconds)`, `clock.Settle()`, `clock.Describe()`: deterministic stepping for tests and captures.
 
 ## Rules for agents
@@ -25,3 +25,5 @@
 - [Agent guide with API table](Documentation~/AGENTS.md)
 - [Error codes](Documentation~/errors.md)
 - [Recipes](Documentation~/recipes/README.md)
+- [AI assistance disclosure](Documentation~/ai-disclosure.md)
+- Gallery sample (Samples~/Gallery, Package Manager > Samples): one screen showing FadeIn, Animate, Keyframes, Stagger, Sequence and Transition.

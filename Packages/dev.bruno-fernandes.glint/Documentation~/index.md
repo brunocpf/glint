@@ -212,6 +212,8 @@ Play mode starts and again when it ends, so motions started in Play mode never k
 ## 8. Recipes and reference
 
 - [Recipes](recipes/): toast, staggered list, number counter, HP bar with lagging trail.
+- Gallery sample (**Package Manager > Samples**): one screen showing `FadeIn`, `Animate`, `Keyframes`, `Stagger`,
+  `Sequence` and `Transition`, with no art files.
 - [Error codes](errors.md).
 - [Agent guide](AGENTS.md).
 
