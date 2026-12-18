@@ -63,7 +63,7 @@ namespace BrunoCPF.Glint
         /// <summary>Plays on <paramref name="element"/>; the same as <c>element.Play(this, ...)</c>.</summary>
         /// <param name="element">The element.</param>
         /// <param name="duration">Seconds per iteration.</param>
-        /// <param name="delay">Seconds before starting.</param>
+        /// <param name="delay">Seconds before starting; negative starts that many seconds in.</param>
         /// <param name="fill">Fill mode.</param>
         /// <param name="iterations">Iterations; <see cref="GlintMotion.Infinite"/> loops.</param>
         /// <param name="direction">Direction.</param>

@@ -14,6 +14,20 @@ All notable changes to this package are documented here. The format follows
   through `GlintGroup.Rebuild`, else GL0162) and `Advance(seconds)` for frame stepping.
 - `Sequence.In(group)` puts a sequence and every motion it starts in a group, so the group pauses, scales and seeks
   the whole sequence (GL0163 once it has started).
+- Negative delays, as CSS `animation-delay`: `Play(..., delay: -0.5f)` and `MotionBuilder.Delay(-0.5f)` start the
+  motion that many seconds in with no wait, on the right iteration and direction, so loops can start out of step.
+- `MotionHandle.TimeScale` (and `MotionBuilder.TimeScale(rate)`): a motion's playback rate, changed at any time
+  without restarting it or losing its place (GL0152 when negative or not finite).
+- Recipes: out-of-step loops, speeding up a loop, layered animations.
+
+### Changed
+
+- Several animations on one element now layer like a CSS `animation` list. On a shared channel the motion that
+  started writing last shows, and a keyframes animation (or a tween) below it keeps running and shows again, in the
+  same frame, when the upper one ends with `Fill.None` or is cancelled. Before, any newer motion took the channel
+  for good and cancelled an older motion left with none; that still happens to older tweens, to an older run of the
+  same `Keyframes`, and below a motion that ends with a forwards fill. `Describe()` marks covered motions.
+- GL0105 no longer applies to negative delays (only NaN or infinite ones).
 
 ### Fixed
 
