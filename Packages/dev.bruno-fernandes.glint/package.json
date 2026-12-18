@@ -1,7 +1,7 @@
 {
   "name": "dev.bruno-fernandes.glint",
   "displayName": "Glint Motion",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "unity": "6000.7",
   "unityRelease": "0f1",
   "description": "Deterministic motion for UI Toolkit: a steppable clock, tweens, CSS-style keyframes with cubic-bezier easing and fill modes, transitions, sequences and reduced motion. One line to start, awaitable handles, no dependencies. The free core of Glint FX.",
