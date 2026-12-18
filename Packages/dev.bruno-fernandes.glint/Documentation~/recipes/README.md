@@ -7,4 +7,4 @@ Copy-paste C# for common UI motion. Each uses only `using BrunoCPF.Glint;` and U
 - [Number counter](number-counter.md)
 - [HP bar with a lagging trail](hp-bar-trail.md)
 
-Sample scenes for these arrive with the Gallery sample.
+The Gallery sample (`Samples~/Gallery`, import it from the Package Manager) shows them running.
