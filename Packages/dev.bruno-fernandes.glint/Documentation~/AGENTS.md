@@ -21,8 +21,8 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 | Type | Members |
 | --- | --- |
 | `GlintExtensions` (on `VisualElement`) | `Animate(seconds)`, `FadeIn(seconds = 0.2)`, `FadeOut(seconds = 0.2)`, `Play(keyframes, duration, delay, fill, iterations, direction, ease, reduced, group)`, `StopAnimations(complete)`, `IsAnimating()`, `SetGlintClock(clock)`, `GetGlintClock()`; on `IEnumerable<VisualElement>`: `Stagger(interval, (el, i) => handle)` |
-| `MotionBuilder` (struct) | channels `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (each also to-only), `Custom(from, to, apply)`; options `Ease`, `Duration`, `Delay`, `Loop(count = -1)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete`; `Handle`, `IsActive`, `Cancel`, `Complete`, `GetAwaiter`; converts to `MotionHandle` |
-| `MotionHandle` (struct) | `IsActive`, `Cancel()`, `Complete()`, `GetAwaiter()`, `None`, `ToString()` |
+| `MotionBuilder` (struct) | channels `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (each also to-only), `Custom(from, to, apply)`; options `Ease`, `Duration`, `Delay` (negative starts partway), `Loop(count = -1)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `TimeScale(rate)`, `In(group)`, `OnComplete`; `Handle`, `IsActive`, `Cancel`, `Complete`, `GetAwaiter`; converts to `MotionHandle` |
+| `MotionHandle` (struct) | `IsActive`, `TimeScale` (playback rate; keeps its place), `Cancel()`, `Complete()`, `GetAwaiter()`, `None`, `ToString()` |
 | `GlintMotion` (static) | `Clock`, `AutoStep`, `Tween(from, to, seconds, apply)`, `Wait(seconds)`, `Sequence()`, `DefaultDuration`, `Infinite` |
 | `GlintClock` | `Manual()`, `Time`, `Paused`, `TimeScale`, `ReducedMotion`, `SetsShaderTime`, `MaxAutoStep`, `DefaultMaxAutoStep`, `ShaderTimePeriod`, `ActiveCount`, `Group(name)`, `Step(delta)`, `Advance(seconds, frame = 1/60)`, `Settle(maxSeconds = 10, frame)`, `Tween`, `Wait`, `Sequence`, `CancelAll`, `Reset`, `Describe()`, `ShaderTimeProperty` (`_GlintTime`) |
 | `GlintGroup` | `Name`, `Clock`, `Paused`, `TimeScale`, `Time`, `Seek(time, frame = 1/60)`, `Advance(seconds, frame)`, `Rebuild` (replays for backward seeks), `ActiveCount`, `CancelAll()` |
@@ -41,3 +41,8 @@ Read this before writing code that uses `dev.bruno-fernandes.glint`. One namespa
 A motion created between steps joins the next step with its whole delta; one created during a step joins the
 step after. Element motions write their first frame at creation (not when delayed without backwards fill), so
 there is no one-frame flash. Awaiters and `OnComplete` run on the finishing step. Delays are kept under reduced motion.
+A negative delay starts the motion that many seconds in (CSS `animation-delay`); use it for out-of-phase loops
+instead of driving `Keyframes.Apply` from a custom tween. Several motions on one element layer per channel: the one
+that started writing last shows, the one below shows again when it ends; a new tween replaces older tweens, the same
+`Keyframes` replayed restarts, and a forwards fill keeps covering (lower layers lose the channel). Don't split
+animations across wrapper elements to stop them fighting.

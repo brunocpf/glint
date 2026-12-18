@@ -48,11 +48,17 @@ namespace BrunoCPF.Glint
         public static MotionBuilder FadeOut(this VisualElement element, float duration = GlintMotion.DefaultDuration) =>
             element.Animate(duration).Opacity(0f).Fill(Fill.Forwards).Reduced(Reduced.Keep);
 
-        /// <summary>Plays <paramref name="keyframes"/> on <paramref name="element"/>, like a CSS <c>animation</c>.</summary>
+        /// <summary>
+        /// Plays <paramref name="keyframes"/> on <paramref name="element"/>, like a CSS <c>animation</c>. Several animations
+        /// on one element run together like a CSS <c>animation</c> list: on a channel two of them drive, the one that started
+        /// last shows, and the one below shows again when it ends or is cancelled. Playing the same
+        /// <see cref="Keyframes"/> again restarts it instead, and a forwards fill keeps covering the animations below it.
+        /// </summary>
         /// <param name="element">The element.</param>
         /// <param name="keyframes">The keyframes.</param>
         /// <param name="duration">Seconds per iteration.</param>
-        /// <param name="delay">Seconds before the first iteration.</param>
+        /// <param name="delay">Seconds before the first iteration. Negative starts the animation that many seconds in, as a
+        /// negative CSS <c>animation-delay</c> does: a loop of 2 s with a delay of -0.5 starts a quarter through, with no wait.</param>
         /// <param name="fill">CSS <c>animation-fill-mode</c>.</param>
         /// <param name="iterations">Number of iterations, fractional allowed; <see cref="GlintMotion.Infinite"/> loops forever.</param>
         /// <param name="direction">CSS <c>animation-direction</c>.</param>
@@ -86,7 +92,7 @@ namespace BrunoCPF.Glint
             GlintClock clock = group != null ? group.Clock : element.GetGlintClock();
             KeyframesMotion motion = clock.RentKeyframes();
             motion.Duration = GlintClock.CheckTime(duration, nameof(duration));
-            motion.Delay = GlintClock.CheckTime(delay, nameof(delay));
+            motion.Delay = GlintClock.CheckDelay(delay, nameof(delay));
             motion.Fill = fill;
             motion.Iterations = iterations;
             motion.Direction = direction;

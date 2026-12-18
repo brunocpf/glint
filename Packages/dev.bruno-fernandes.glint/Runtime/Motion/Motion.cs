@@ -30,6 +30,8 @@ namespace BrunoCPF.Glint
         private InlineSnapshot _snapshot;
         private InlineBase? _underlying;
         private InlineBase.State _underlyingBeforePrime;
+        private float _lastProgress;
+        private bool _hasLast;
 
         internal GlintClock Clock { get; set; } = null!;
 
@@ -70,6 +72,18 @@ namespace BrunoCPF.Glint
 
         internal int Channels { get; set; }
 
+        /// <summary>
+        /// Order in which this motion started writing its element (first frame or begin); 0 before that. Among motions
+        /// on one element the highest layer shows on a shared channel.
+        /// </summary>
+        internal int Layer { get; set; }
+
+        /// <summary>Channels a higher layer on the same element drives now; this motion skips writing them.</summary>
+        internal int Covered { get; set; }
+
+        /// <summary>Multiplies the time this motion receives (the handle's playback rate); 1 by default.</summary>
+        internal float TimeScale { get; set; } = 1f;
+
         internal virtual bool HasCustom => false;
 
         internal virtual bool IsTimed => true;
@@ -82,7 +96,7 @@ namespace BrunoCPF.Glint
 
         internal void Tick(float delta)
         {
-            Elapsed += delta;
+            Elapsed += delta * (double)TimeScale;
             bool jump = Reduced == Reduced.Instant && Clock.ReducedMotion;
             if (Elapsed < Delay - Epsilon)
             {
@@ -90,7 +104,7 @@ namespace BrunoCPF.Glint
                 {
                     EnsureBegun();
                     _backwardsApplied = true;
-                    Apply(Direct(0f, 0));
+                    ApplyAt(Direct(0f, 0));
                 }
 
                 return;
@@ -103,17 +117,14 @@ namespace BrunoCPF.Glint
             }
 
             double active = Elapsed - Delay;
-            double total = Duration * (double)Iterations;
-            if (jump || Duration <= 0f || active >= total - Epsilon)
+            if (jump || IsPastEnd(active))
             {
-                Apply(EndProgress(active));
+                ApplyAt(EndProgress(active));
                 Finish(true);
                 return;
             }
 
-            long iteration = (long)Math.Floor(active / Duration);
-            float local = (float)((active - (iteration * (double)Duration)) / Duration);
-            Apply(Direct(local, iteration));
+            ApplyAt(ProgressAt(active));
         }
 
         /// <summary>
@@ -143,8 +154,13 @@ namespace BrunoCPF.Glint
             _snapshot.Capture(Target, Channels);
             CaptureUnderlying(Target, true);
             Primed = true;
+            Layer = Clock.NextLayer();
+            Clock.Relayer(Target);
             PrepareStart();
-            ApplyStyle(Direct(0f, 0));
+            float progress = Delay < 0f ? ProgressAt(-(double)Delay) : Direct(0f, 0);
+            _lastProgress = progress;
+            _hasLast = true;
+            ApplyStyle(progress);
         }
 
         /// <summary>Undoes <see cref="Prime"/>: restores the inline style the element had before it.</summary>
@@ -156,6 +172,8 @@ namespace BrunoCPF.Glint
             }
 
             Primed = false;
+            Layer = 0;
+            _hasLast = false;
             if (Target != null)
             {
                 _snapshot.Restore(Target);
@@ -163,6 +181,7 @@ namespace BrunoCPF.Glint
 
             _underlying?.Load(_underlyingBeforePrime);
             _underlying = null;
+            Clock.Relayer(Target);
         }
 
         internal void EnsureBegun()
@@ -178,7 +197,22 @@ namespace BrunoCPF.Glint
                 CaptureUnderlying(Target, false);
             }
 
+            if (Layer == 0)
+            {
+                Layer = Clock.NextLayer();
+            }
+
             OnBegin();
+            Clock.Relayer(Target);
+        }
+
+        /// <summary>Writes the style channels of the last frame again, for channels a higher layer stopped covering.</summary>
+        internal void RewriteStyle()
+        {
+            if (_hasLast && State != MotionState.Done && Target != null)
+            {
+                ApplyStyle(_lastProgress);
+            }
         }
 
         internal void CompleteNow()
@@ -201,7 +235,7 @@ namespace BrunoCPF.Glint
                 return;
             }
 
-            Apply(EndProgress(Math.Max(0d, Elapsed - Delay)));
+            ApplyAt(EndProgress(Math.Max(0d, Elapsed - Delay)));
             Finish(true);
         }
 
@@ -229,6 +263,17 @@ namespace BrunoCPF.Glint
             catch (Exception exception)
             {
                 GlintLog.Exception(exception, this);
+            }
+
+            if (Target != null && Channels != 0 && Layer != 0)
+            {
+                if (completed && FillsForwards)
+                {
+                    // A forwards fill keeps showing over the layers below it, as in CSS: they lose these channels.
+                    Clock.TakeBelow(this);
+                }
+
+                Clock.Relayer(Target);
             }
 
             if (completed && Completed != null)
@@ -312,6 +357,21 @@ namespace BrunoCPF.Glint
                 builder.Append(" | delay ").Append(Number(Delay)).Append('s');
             }
 
+            if (Delay < 0f)
+            {
+                builder.Append(" | starts ").Append(Number(-Delay)).Append("s in");
+            }
+
+            if (TimeScale != 1f)
+            {
+                builder.Append(" | rate ").Append(Number(TimeScale));
+            }
+
+            if (Covered != 0)
+            {
+                builder.Append(" | covered");
+            }
+
             builder.Append(" | t=").Append(Number(Elapsed)).Append('s');
             builder.Append(" | ").Append(Held ? "held" : State == MotionState.Pending ? "pending" : "running");
             if (Reduced == Reduced.Keep)
@@ -357,14 +417,25 @@ namespace BrunoCPF.Glint
                 return;
             }
 
-            StyleChannels.Restore(target, Channels, Clock.ChannelsOn(target, this), _underlying ?? InlineBase.Capture(target, Channels));
+            // Channels another motion still writes (a layer below shows again, a layer above keeps covering) stay with it.
+            int mask = Channels & ~Clock.ApplyingChannelsOn(target, this);
+            if (mask != 0)
+            {
+                StyleChannels.Restore(target, mask, Clock.ChannelsOn(target, this), _underlying ?? InlineBase.Capture(target, mask));
+            }
         }
 
         /// <summary>Writes this motion's style channels from <paramref name="values"/> (indexed by channel).</summary>
         protected void WriteStyle(VisualElement target, float[] values)
         {
-            StyleChannels.Write(target, Channels, values);
-            _underlying?.WroteChannels(target, Channels);
+            int mask = Channels & ~Covered;
+            if (mask == 0)
+            {
+                return;
+            }
+
+            StyleChannels.Write(target, mask, values);
+            _underlying?.WroteChannels(target, mask);
         }
 
         /// <summary>Captures start values (current style for to-only channels and missing keyframe ends).</summary>
@@ -402,6 +473,11 @@ namespace BrunoCPF.Glint
             _underlying = null;
             _underlyingBeforePrime = default;
             _backwardsApplied = false;
+            _lastProgress = 0f;
+            _hasLast = false;
+            Layer = 0;
+            Covered = 0;
+            TimeScale = 1f;
             Elapsed = 0d;
             Duration = 0f;
             Delay = 0f;
@@ -426,6 +502,28 @@ namespace BrunoCPF.Glint
             }
 
             _underlying = InlineBase.Capture(target, Channels);
+        }
+
+        private bool IsPastEnd(double active) => Duration <= 0f || active >= (Duration * (double)Iterations) - Epsilon;
+
+        /// <summary>The directed iteration progress <paramref name="active"/> seconds after the delay.</summary>
+        private float ProgressAt(double active)
+        {
+            if (IsPastEnd(active))
+            {
+                return EndProgress(active);
+            }
+
+            long iteration = (long)Math.Floor(active / Duration);
+            float local = (float)((active - (iteration * (double)Duration)) / Duration);
+            return Direct(local, iteration);
+        }
+
+        private void ApplyAt(float progress)
+        {
+            _lastProgress = progress;
+            _hasLast = true;
+            Apply(progress);
         }
 
         private float EndProgress(double active)

@@ -156,12 +156,16 @@ namespace BrunoCPF.Glint
             return this;
         }
 
-        /// <summary>Waits <paramref name="seconds"/> before starting. Delays are kept under reduced motion.</summary>
-        /// <param name="seconds">Delay, zero or more.</param>
+        /// <summary>
+        /// Waits <paramref name="seconds"/> before starting. Delays are kept under reduced motion. A negative delay starts
+        /// the motion that many seconds in with no wait, as a negative CSS <c>animation-delay</c> does; use it to start
+        /// loops at different phases.
+        /// </summary>
+        /// <param name="seconds">Delay in seconds; negative starts partway through.</param>
         /// <returns>This builder.</returns>
         public MotionBuilder Delay(float seconds)
         {
-            Editable().Delay = GlintClock.CheckTime(seconds, nameof(seconds));
+            Editable().Delay = GlintClock.CheckDelay(seconds, nameof(seconds));
             _motion!.Prime();
             return this;
         }
@@ -212,6 +216,17 @@ namespace BrunoCPF.Glint
         {
             Editable().Reduced = reduced;
             _motion!.Prime();
+            return this;
+        }
+
+        /// <summary>Sets the playback rate; see <see cref="MotionHandle.TimeScale"/>. Unlike the other options it can also be
+        /// changed later, through the handle, without restarting the motion.</summary>
+        /// <param name="rate">Rate, zero or more; 1 is normal speed.</param>
+        /// <returns>This builder.</returns>
+        public MotionBuilder TimeScale(float rate)
+        {
+            MotionHandle handle = Handle;
+            handle.TimeScale = rate;
             return this;
         }
 

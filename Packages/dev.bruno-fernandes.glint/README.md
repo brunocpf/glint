@@ -33,6 +33,8 @@ clock.Advance(0.25f);
 - Shared-clock motion runs in Play mode, players and Edit mode (editor windows animate).
 - Motions on an element that leaves its panel are cancelled, as in CSS.
 - Works with Domain Reload disabled (Enter Play Mode Options).
+- Start loops partway with a negative delay, change a running motion's speed with `handle.TimeScale` without a
+  jump, and layer several animations on one element like a CSS `animation` list.
 - Running motion allocates nothing per frame.
 - Docs: [Documentation~/index.md](Documentation~/index.md). Agents: [llms.txt](llms.txt).
 - Sample: **Gallery** (Package Manager > Samples), one screen showing each feature with no art files.
