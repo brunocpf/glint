@@ -254,14 +254,18 @@ namespace BrunoCPF.Glint.Tests
             VisualElement icon = scene.Add("icon");
             icon.Play(Breathe, 1f, iterations: GlintMotion.Infinite);
             icon.Play(Pulse, 0.7f, iterations: GlintMotion.Infinite, delay: -0.2f).TimeScale = 1.5f;
-            scene.Clock.Advance(0.5f);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 120; i++)
+            for (int i = 0; i < 150; i++)
             {
                 scene.Clock.Step(1f / 60f);
             }
 
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+            Assert.That(() =>
+            {
+                for (int i = 0; i < 600; i++)
+                {
+                    scene.Clock.Step(1f / 60f);
+                }
+            }, UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not), "600 steps of two layered loops");
         }
     }
 }

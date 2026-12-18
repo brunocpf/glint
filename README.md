@@ -3,7 +3,7 @@
 Deterministic motion for Unity UI Toolkit: a steppable clock, tweens, CSS-style keyframes with `cubic-bezier`
 easing and fill modes, transitions, sequences and reduced motion. MIT-licensed. The free core of **Glint FX**.
 
-> Status: implemented and tested; version 0.1.0, unreleased. Includes a Gallery sample.
+> Version 1.0.0 (2026-12-18). Includes a Gallery sample.
 
 ## Install
 Package Manager › Add package from git URL:
