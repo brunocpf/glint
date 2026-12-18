@@ -244,7 +244,7 @@ namespace BrunoCPF.Glint
         }
 
         /// <summary>The element's record, or null when Glint never animated it.</summary>
-        internal static InlineBase? Find(VisualElement element) => _bases.TryGetValue(element, out InlineBase record) ? record : null;
+        internal static InlineBase? Find(VisualElement element) => _bases.TryGetValue(element, out InlineBase? record) ? record : null;
 
         /// <summary>
         /// Puts back the underlying inline value of the properties behind <paramref name="mask"/> on an element no motion
