@@ -53,5 +53,20 @@ class StaticsAttributeTests(unittest.TestCase):
         self.assertEqual(statics_problems(MARKED, "Tests/Editor"), [])
 
 
+class HiddenMetaTests(unittest.TestCase):
+    def test_files_in_tilde_folders_need_a_meta_and_get_one(self) -> None:
+        # The Asset Store exporter dropped Documentation~ from the first upload: Unity never writes metas there.
+        with tempfile.TemporaryDirectory(dir=check_package.ROOT) as temp:
+            package = Path(temp) / "dev.bruno-fernandes.glint"
+            (package / "Documentation~" / "recipes").mkdir(parents=True)
+            (package / "Documentation~" / "recipes" / "toast.md").write_text("# Toast", encoding="utf-8")
+            (package / "Documentation~" / ".DS_Store").write_text("", encoding="utf-8")
+            self.assertEqual([p.name for p in check_package.hidden_entries_missing_meta(package)], ["toast.md"])
+            check_package.write_hidden_metas(package)
+            meta = (package / "Documentation~" / "recipes" / "toast.md.meta").read_text(encoding="utf-8")
+            self.assertIn("TextScriptImporter:", meta)
+            self.assertEqual(check_package.hidden_entries_missing_meta(package), [])
+
+
 if __name__ == "__main__":
     unittest.main()

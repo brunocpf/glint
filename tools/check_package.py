@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Asset Store and project-rule checks for Glint packages. No Unity needed.
 
-Usage: python3 tools/check_package.py [package_dir ...]
+Usage: python3 tools/check_package.py [--write-metas] [package_dir ...]
 Defaults to every Packages/dev.bruno-fernandes.glint* folder under the repository root.
 Exit code 1 lists every violation.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -73,6 +74,42 @@ def lfs_extensions(repo: Path) -> set[str]:
 INTERNAL_REFLECTION = re.compile(r"BindingFlags\.NonPublic|UnityEditorInternal|UnityEngine\.Internal|InternalsVisibleTo\(\"Unity")
 
 
+TEXT_IMPORTER_SUFFIXES = {".md", ".txt", ".json", ".html", ".htm", ".xml", ".yaml", ".csv", ".bytes"}
+
+
+def hidden_entries_missing_meta(package: Path) -> list[Path]:
+    """Files under a ~ folder (Documentation~, Samples~, Web~) that have no .meta. Unity never imports these folders, so
+    it never writes their metas, and the Asset Store exporter silently leaves out any file without one. (Folders
+    without one are fine: the importer creates them.)"""
+    missing = []
+    for path in sorted(package.rglob("*")):
+        parts = path.relative_to(package).parts
+        if not any(part.endswith("~") for part in parts[:-1]):
+            continue
+        if path.is_dir() or path.name.endswith(".meta") or path.name.startswith("."):
+            continue
+        if not path.with_name(path.name + ".meta").exists():
+            missing.append(path)
+    return missing
+
+
+def write_hidden_metas(package: Path) -> list[Path]:
+    """Writes the metas hidden_entries_missing_meta reports, with GUIDs derived from the package-relative path."""
+    written = []
+    for path in hidden_entries_missing_meta(package):
+        relative = f"{package.name}/{path.relative_to(package).as_posix()}"
+        guid = hashlib.md5(relative.encode("utf-8")).hexdigest()
+        if path.suffix.lower() in TEXT_IMPORTER_SUFFIXES:
+            body = "TextScriptImporter:\n"
+        else:
+            body = "DefaultImporter:\n"
+        meta = (f"fileFormatVersion: 2\nguid: {guid}\n{body}  externalObjects: {{}}\n  userData: \n"
+                "  assetBundleName: \n  assetBundleVariant: \n")
+        path.with_name(path.name + ".meta").write_text(meta, encoding="utf-8", newline="\n")
+        written.append(path)
+    return written
+
+
 def check_package(package: Path) -> list[str]:
     problems: list[str] = []
     rel = lambda p: p.relative_to(ROOT).as_posix()
@@ -101,6 +138,9 @@ def check_package(package: Path) -> list[str]:
                      "Documentation~/index.md", "Documentation~/AGENTS.md", "Documentation~/ai-disclosure.md"):
         if not (package / required).is_file():
             problems.append(f"{rel(package)}: missing {required}")
+
+    for path in hidden_entries_missing_meta(package):
+        problems.append(f"{rel(path)}: no .meta, so the Asset Store exporter leaves it out (run with --write-metas)")
 
     art_manifest_path = package / "art-manifest.json"
     art_manifest = {}
@@ -156,7 +196,13 @@ def check_package(package: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    write_metas = "--write-metas" in argv
+    argv = [arg for arg in argv if arg != "--write-metas"]
     packages = [Path(arg).resolve() for arg in argv] or sorted((ROOT / "Packages").glob("dev.bruno-fernandes.glint*"))
+    if write_metas:
+        for package in packages:
+            for path in write_hidden_metas(package):
+                print(f"wrote {path.relative_to(ROOT).as_posix()}.meta")
     problems = [problem for package in packages for problem in check_package(package)]
     for problem in problems:
         print(problem)
