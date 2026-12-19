@@ -35,13 +35,18 @@ await card.Animate(0.32f)
 
 | Channels (style written inline) | Options |
 | --- | --- |
-| `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (degrees) | `Ease`, `Duration`, `Delay`, `Loop(count = infinite)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `In(group)`, `OnComplete` |
+| `Opacity`, `TranslateX`, `TranslateY`, `Translate(Vector2, Vector2)`, `Scale`, `ScaleX`, `ScaleY`, `Rotate` (degrees) | `Ease`, `Duration`, `Delay` (negative starts partway), `Loop(count = infinite)`, `Alternate`, `Direction`, `Fill`, `Reduced`, `TimeScale`, `In(group)`, `OnComplete` |
 | Each also has a to-only form, `Opacity(1f)`, that starts from the current value | `Custom(from, to, v => ...)` animates anything |
 
-Values follow CSS: `from`/`to` are written as inline style each step. With the default `Fill.None` the inline
-values are cleared at the end so the element returns to its USS. Use `Fill.Forwards` for exits (`FadeOut` does).
-When a motion starts on an element, older motions on the same element lose the channels it drives (a motion
-left with none is cancelled), so `FadeIn` during a `FadeOut` just takes over.
+Values follow CSS: `from`/`to` are written as inline style each step. With the default `Fill.None` the element
+returns to its underlying value at the end: the inline value its code or UXML set before the motion started, or its
+USS when there was none. Values Glint wrote (a running or cancelled motion's frame, a forwards fill) don't count as
+underlying, so a motion that replaces another still returns to the value from before both. Use `Fill.Forwards` for
+exits (`FadeOut` does).
+When a tween starts on an element, older tweens on the same element lose the channels it drives (a motion
+left with none is cancelled), so `FadeIn` during a `FadeOut` just takes over, as a new CSS transition replaces the
+running one. Keyframes animations underneath are layered instead; see
+[Several animations on one element](#several-animations-on-one-element).
 
 Value tweens need no element:
 
@@ -50,7 +55,8 @@ GlintMotion.Tween(0f, 100f, 0.5f, v => bar.style.width = Length.Percent(v)).Ease
 ```
 
 Every motion gives a `MotionHandle` (builders convert implicitly): `IsActive`, `Cancel()` (stop where it is),
-`Complete()` (jump to the end, apply fill, run `OnComplete`), and `await`. A motion cancelled before its first step
+`Complete()` (jump to the end, apply fill, run `OnComplete`), `TimeScale` (playback rate, see
+[Playback control](#playback-control)), and `await`. A motion cancelled before its first step
 puts back the inline style its first-frame write replaced. `card.StopAnimations(complete: true)` stops every
 motion on an element, on every clock and group, and `card.IsAnimating()` checks them all.
 
@@ -84,10 +90,65 @@ Easing is one type, `Easing`, accepted everywhere:
   families, `Ease.OutBounce`, `Ease.OutElastic`, and `Easing.Custom(t => ...)`.
 - `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `"ease-in-out"`, `"steps(4, jump-end)"`, `"linear"`.
 
-Fill modes are CSS `animation-fill-mode`: `None` (clear at the end), `Forwards` (keep the last frame),
+Fill modes are CSS `animation-fill-mode`: `None` (back to the underlying inline or USS value at the end), `Forwards` (keep the last frame),
 `Backwards` (show the first frame during the delay), `Both`.
 
 `Keyframes.Pulse(clock.Time, period, ease)` gives a 0 → 1 → 0 loop value for glows and breathing effects.
+
+### Playback control
+
+**Start partway: negative delay.** As with CSS `animation-delay`, a negative delay starts the animation that many
+seconds in, with no wait, on the right iteration and direction. Use it to start a row of identical loops at
+different phases so they don't pulse in step:
+
+```csharp
+for (int i = 0; i < stars.Count; i++)
+    stars[i].Play(Twinkle, 3.4f, delay: -i * 0.7f, iterations: GlintMotion.Infinite, direction: PlaybackDirection.Alternate);
+
+card.Animate(1f).TranslateX(0f, 100f).Delay(-0.4f);   // tweens too: the first frame is 40% in
+```
+
+A delay past the end finishes the motion on its first step (with its fill applied). `Stagger` adds its offsets to a
+negative delay like any other.
+
+**Change speed without restarting: `TimeScale`.** A handle's `TimeScale` is its playback rate (the Web Animations
+`playbackRate`): 2 is twice as fast, 0 holds it. Changing it keeps the motion's place, where changing a CSS
+animation's duration would restart it. It multiplies the group's and the clock's `TimeScale`.
+
+```csharp
+MotionHandle chevrons = wing.Play(Chase, 1f, iterations: GlintMotion.Infinite);
+void OnHover(bool on) => chevrons.TimeScale = on ? 2.5f : 1f;   // speeds up from where it is
+```
+
+`.TimeScale(rate)` on the builder sets it at creation. A sequence or `Stagger` handle ignores it (it follows its
+children); put those in a `GlintGroup` and scale the group.
+
+### Several animations on one element
+
+Motions on one element run together like a CSS `animation: a 1s, b 2s` list. Each channel (opacity, translate X
+and Y, scale X and Y, rotate) goes to the motion that started writing it last, while the others keep running
+underneath:
+
+- A channel only one motion drives is never touched by the others, so a scale pop and an opacity blink compose.
+- On a shared channel the newer motion shows. When it ends with `Fill.None`, or is cancelled, the one below shows
+  again in the same frame, at its own place: a pop played over a looping breathe hands opacity back to the loop.
+- A forwards fill keeps showing over the motions below it, as in CSS: they lose that channel for good, and one left
+  with no channel is cancelled (a `FadeOut` on a blinking icon stays hidden and stops the blink).
+- Playing the same `Keyframes` again on the element restarts it instead of stacking a second copy, and a new tween
+  replaces older tweens (see section 2). A tween over a keyframes loop covers it only while it runs.
+- A motion waiting out a positive delay with no backwards fill doesn't cover anything until it starts.
+
+```csharp
+hot.Play(FadeIn, 0.7f, delay: 3.9f, fill: Fill.Both);                          // fade in ...
+hot.Play(Breathe, 2.6f, delay: 4.6f, iterations: GlintMotion.Infinite,       // ... then breathe, on the same opacity
+    direction: PlaybackDirection.Alternate);
+
+core.Play(Pop, 0.3f, delay: 4.95f, fill: Fill.Backwards);                      // pop (scale and opacity) ...
+core.Play(Blink, 0.9f, delay: 5.2f, iterations: GlintMotion.Infinite);         // ... then blink over its opacity
+```
+
+`clock.Describe()` marks a motion that a newer one covers with `covered`. Layers are per clock: two motions on one
+element on different clocks still write over each other.
 
 ## 4. Transitions, sequences and stagger
 
@@ -208,7 +269,10 @@ Play mode starts and again when it ends, so motions started in Play mode never k
 
 ## 8. Recipes and reference
 
-- [Recipes](recipes/): toast, staggered list, number counter, HP bar with lagging trail.
+- [Recipes](recipes/): toast, staggered list, number counter, HP bar with lagging trail, out-of-step loops,
+  speeding up a loop, layered animations.
+- Gallery sample (**Package Manager > Samples**): one screen showing `FadeIn`, `Animate`, `Keyframes`, `Stagger`,
+  `Sequence` and `Transition`, with no art files.
 - [Error codes](errors.md).
 - [Agent guide](AGENTS.md).
 

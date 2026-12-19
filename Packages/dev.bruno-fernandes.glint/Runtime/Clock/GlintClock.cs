@@ -39,6 +39,8 @@ namespace BrunoCPF.Glint
         private int _stepIndex;
         private int _joinNow;
         private int _nextId;
+        private int _nextLayer;
+        private readonly List<Motion> _layers = new List<Motion>();
         private bool _inStep;
         private bool _dirty;
         private float _maxAutoStep = DefaultMaxAutoStep;
@@ -407,6 +409,17 @@ namespace BrunoCPF.Glint
             return seconds;
         }
 
+        /// <summary>A delay: finite, any sign. A negative delay starts the motion that many seconds in, as in CSS.</summary>
+        internal static float CheckDelay(float seconds, string name)
+        {
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds))
+            {
+                throw new ArgumentOutOfRangeException(name, GlintErrors.Format("GL0105", "Delays must be finite seconds; a negative delay starts the motion partway through."));
+            }
+
+            return seconds;
+        }
+
         internal TweenMotion RentTween(float duration)
         {
             CheckTime(duration, nameof(duration));
@@ -460,7 +473,12 @@ namespace BrunoCPF.Glint
 
         internal void EndJoinNow() => _joinNow--;
 
-        /// <summary>Takes the channels of <paramref name="motion"/> away from older running motions on the same element; a motion left with none is cancelled.</summary>
+        /// <summary>
+        /// Takes the channels of <paramref name="motion"/> away from older running tweens on the same element, and from
+        /// an older run of the same <see cref="Keyframes"/> (a restart), as a new CSS transition replaces the running one.
+        /// Other keyframes animations stay and are only covered while <paramref name="motion"/> shows (see
+        /// <see cref="Relayer"/>). A motion left with no channels is cancelled.
+        /// </summary>
         internal void Overwrite(Motion motion)
         {
             if (motion.Target == null || motion.Channels == 0)
@@ -476,12 +494,115 @@ namespace BrunoCPF.Glint
                     continue;
                 }
 
+                bool replaces = other is TweenMotion
+                    || (other is KeyframesMotion older && motion is KeyframesMotion newer && older.Keyframes == newer.Keyframes);
+                if (!replaces)
+                {
+                    continue;
+                }
+
                 other.Channels &= ~motion.Channels;
                 if (other.Channels == 0 && !other.HasCustom)
                 {
                     other.Finish(false);
                 }
             }
+        }
+
+        internal int NextLayer() => ++_nextLayer;
+
+        /// <summary>
+        /// Recomputes which channels each motion on <paramref name="target"/> may write: on a channel several motions
+        /// drive, the one that started writing last (highest <see cref="Motion.Layer"/>) shows, like the last animation in
+        /// a CSS <c>animation</c> list. A motion that is no longer covered on a channel writes its last frame again at once,
+        /// so a layer that ends or is cancelled reveals the one below in the same frame.
+        /// </summary>
+        internal void Relayer(VisualElement? target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion motion = _motions[i];
+                if (motion.Target != target || motion.State == MotionState.Done)
+                {
+                    continue;
+                }
+
+                if (motion.Layer == 0)
+                {
+                    motion.Covered = 0;
+                    continue;
+                }
+
+                // Insertion sort by layer, highest first; an element has a handful of motions at most.
+                int at = _layers.Count;
+                _layers.Add(motion);
+                while (at > 0 && _layers[at - 1].Layer < motion.Layer)
+                {
+                    _layers[at] = _layers[at - 1];
+                    at--;
+                }
+
+                _layers[at] = motion;
+            }
+
+            int covered = 0;
+            for (int i = 0; i < _layers.Count; i++)
+            {
+                Motion motion = _layers[i];
+                int before = motion.Covered;
+                motion.Covered = covered & motion.Channels;
+                covered |= motion.Channels;
+                if ((before & ~motion.Covered) != 0)
+                {
+                    motion.RewriteStyle();
+                }
+            }
+
+            _layers.Clear();
+        }
+
+        /// <summary>
+        /// A forwards fill keeps showing over the layers below it: those lose its channels for good, and one left with no
+        /// channels is cancelled.
+        /// </summary>
+        internal void TakeBelow(Motion motion)
+        {
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion other = _motions[i];
+                if (other == motion || other.State == MotionState.Done || other.Target != motion.Target || other.Layer == 0
+                    || other.Layer > motion.Layer || (other.Channels & motion.Channels) == 0)
+                {
+                    continue;
+                }
+
+                other.Channels &= ~motion.Channels;
+                if (other.Channels == 0 && !other.HasCustom)
+                {
+                    other.Finish(false);
+                }
+            }
+        }
+
+        /// <summary>The style channels that motions other than <paramref name="except"/> write on <paramref name="target"/> now (started, not finished).</summary>
+        internal int ApplyingChannelsOn(VisualElement target, Motion except)
+        {
+            int channels = 0;
+            for (int i = 0; i < _motions.Count; i++)
+            {
+                Motion other = _motions[i];
+                if (other != except && other.State != MotionState.Done && other.Target == target && other.Layer != 0)
+                {
+                    channels |= other.Channels;
+                }
+            }
+
+            return channels;
         }
 
         /// <summary>The style channels that motions other than <paramref name="except"/> drive on <paramref name="target"/>.</summary>

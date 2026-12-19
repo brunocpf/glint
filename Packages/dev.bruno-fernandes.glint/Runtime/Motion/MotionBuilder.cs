@@ -7,7 +7,8 @@ namespace BrunoCPF.Glint
     /// Fluent setup for a tween returned by <c>element.Animate(seconds)</c> and <see cref="GlintMotion.Tween"/>. The motion
     /// starts on its clock's next step without a terminal call; configure it in the same statement or frame. It can be
     /// awaited and converts implicitly to <see cref="MotionHandle"/>. Values follow CSS: channels write inline style;
-    /// with <see cref="Fill.None"/> the inline values are cleared at the end.
+    /// with <see cref="Fill.None"/> the element returns to its underlying value at the end (the inline value set before
+    /// the motion, else USS).
     /// </summary>
     public readonly struct MotionBuilder
     {
@@ -155,12 +156,16 @@ namespace BrunoCPF.Glint
             return this;
         }
 
-        /// <summary>Waits <paramref name="seconds"/> before starting. Delays are kept under reduced motion.</summary>
-        /// <param name="seconds">Delay, zero or more.</param>
+        /// <summary>
+        /// Waits <paramref name="seconds"/> before starting. Delays are kept under reduced motion. A negative delay starts
+        /// the motion that many seconds in with no wait, as a negative CSS <c>animation-delay</c> does; use it to start
+        /// loops at different phases.
+        /// </summary>
+        /// <param name="seconds">Delay in seconds; negative starts partway through.</param>
         /// <returns>This builder.</returns>
         public MotionBuilder Delay(float seconds)
         {
-            Editable().Delay = GlintClock.CheckTime(seconds, nameof(seconds));
+            Editable().Delay = GlintClock.CheckDelay(seconds, nameof(seconds));
             _motion!.Prime();
             return this;
         }
@@ -211,6 +216,17 @@ namespace BrunoCPF.Glint
         {
             Editable().Reduced = reduced;
             _motion!.Prime();
+            return this;
+        }
+
+        /// <summary>Sets the playback rate; see <see cref="MotionHandle.TimeScale"/>. Unlike the other options it can also be
+        /// changed later, through the handle, without restarting the motion.</summary>
+        /// <param name="rate">Rate, zero or more; 1 is normal speed.</param>
+        /// <returns>This builder.</returns>
+        public MotionBuilder TimeScale(float rate)
+        {
+            MotionHandle handle = Handle;
+            handle.TimeScale = rate;
             return this;
         }
 

@@ -142,7 +142,8 @@ def check_package(package: Path) -> list[str]:
                     problems.append(f"{rel(path)}: namespace {namespace} uses the Unity trademark (2.5.a)")
             if INTERNAL_REFLECTION.search(text):
                 problems.append(f"{rel(path)}: reflection into non-public or Unity internal APIs (2.5.g)")
-            if "/Tests/" not in f"/{relative}" and needs_statics_attribute(text) and not any(k in text for k in STATICS_ATTRIBUTE):
+            # Tests too: Unity compiles them in the user's project when they're testable, and the warning shows there.
+            if needs_statics_attribute(text) and not any(k in text for k in STATICS_ATTRIBUTE):
                 problems.append(f"{rel(path)}: type with static state lacks [NoAutoStaticsCleanup] (Unity 6.7 warning UAL0010)")
             if "/Tests/" not in f"/{relative}" and MUTABLE_STATIC.search(text) and not any(k in text for k in STATIC_RESET):
                 problems.append(f"{rel(path)}: mutable static state with no reset; Domain Reload may be off (2.5.h)")

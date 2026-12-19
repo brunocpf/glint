@@ -111,6 +111,48 @@ namespace BrunoCPF.Glint.Tests
         }
 
         [Test]
+        public void FillNoneRestoresInlineValuesSetBeforeTheTween()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            card.style.opacity = 0.6f;
+            card.style.scale = new Scale(new Vector2(2f, 3f));
+            card.Animate(0.2f).Opacity(0f, 1f).ScaleX(1f, 1.5f);
+            scene.Clock.Settle();
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.6f));
+            Assert.That(TestScene.ScaleX(card), Is.EqualTo(2f));
+            Assert.That(TestScene.ScaleY(card), Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void FillNoneAfterAForwardsFillReturnsToTheValueFromBeforeIt()
+        {
+            TestScene scene = new TestScene();
+            VisualElement shown = scene.Add("shown");
+            shown.FadeOut();
+            scene.Clock.Settle();
+            shown.FadeIn();
+            scene.Clock.Settle();
+            Assert.That(TestScene.OpacityInline(shown), Is.False, "a forwards fill's value is not underlying: FadeIn still ends on USS");
+
+            VisualElement dimmed = scene.Add("dimmed");
+            dimmed.style.opacity = 0.5f;
+            dimmed.FadeOut();
+            scene.Clock.Settle();
+            dimmed.FadeIn();
+            scene.Clock.Settle();
+            Assert.That(TestScene.Opacity(dimmed), Is.EqualTo(0.5f), "the inline value from before the FadeOut comes back");
+
+            VisualElement reset = scene.Add("reset");
+            reset.FadeOut();
+            scene.Clock.Settle();
+            reset.style.opacity = 0.7f;
+            reset.Animate(0.2f).Opacity(0f, 1f);
+            scene.Clock.Settle();
+            Assert.That(TestScene.Opacity(reset), Is.EqualTo(0.7f), "a value the code set after the fill is the new underlying one");
+        }
+
+        [Test]
         public void FillForwardsKeepsFinalValues()
         {
             TestScene scene = new TestScene();

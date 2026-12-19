@@ -1,9 +1,8 @@
 # Glint Motion: repository guide for agents
 
 This repo holds **Glint Motion** (`Packages/dev.bruno-fernandes.glint`), the free MIT core of Glint FX, plus the
-Unity project used to develop it. The plan, with API sketches, milestones and Asset Store rules:
-https://claude.ai/artifact/CuztCxdasDxukzBsn6ngto. The paid package lives in the private `brunocpf/glint-pro` repo,
-which embeds this package unchanged.
+Unity project used to develop it. Glint FX, the paid package on the Unity Asset Store, embeds this package unchanged,
+so changes here must keep its API and behaviour stable.
 
 ## Targets
 - Unity 6.7 LTS is the reference editor; the package declares `"unity": "6000.7"` (the oldest installed
@@ -25,9 +24,10 @@ which embeds this package unchanged.
 ## Art policy
 Samples, demos and marketing use only CC0 or public-domain art, Unity's free demo assets, or art generated
 procedurally by deterministic scripts. No attribution-required licences. No generative-AI images, icons or fonts.
-Fonts need a redistributable licence such as OFL. Every shipped art file is listed in the package's
-`art-manifest.json` (`{"<path>": {"license": "CC0|public-domain|unity-demo|procedural|OFL", "source": "...",
-"generator": "<script, for procedural>"}}`) and third-party ones in `Third-Party Notices.txt`.
+Fonts need a redistributable licence such as OFL. Every shipped art file would be listed in an
+`art-manifest.json` (none today: the package ships no art), as `{"<path>": {"license":
+"CC0|public-domain|unity-demo|procedural|OFL", "source": "...", "generator": "<script, for procedural>"}}`, and
+third-party ones in `Third-Party Notices.txt`.
 
 ## AI disclosure
 Code and docs are written with AI assistance; keep `Documentation~/ai-disclosure.md` accurate.
@@ -35,6 +35,7 @@ Code and docs are written with AI assistance; keep `Documentation~/ai-disclosure
 ## Checks
 ```bash
 python3 tools/check_package.py      # store rules, art policy, statics, namespaces, required files
+python3 tools/test_check_package.py # regression tests for the checker itself
 tools/check_build.sh                # strict C# 9 compile against the newest installed 6000.7 (else 7000) editor
 ```
 Unity tests: open the project in Unity 6.7 and run EditMode and PlayMode tests in the Test Runner, or use

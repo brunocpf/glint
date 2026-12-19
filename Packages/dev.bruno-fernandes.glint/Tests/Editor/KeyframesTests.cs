@@ -165,6 +165,48 @@ namespace BrunoCPF.Glint.Tests
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new VisualElement().Play(Pop, 1f, iterations: 0f)).Message, Does.Contain("GL0106"));
         }
 
+        [Test]
+        public void FillNoneRestoresInlineValuesSetBeforeTheAnimation()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            card.style.opacity = 0.5f;
+            card.style.translate = new Translate(new Length(10f), new Length(20f));
+            card.style.rotate = new Rotate(new Angle(15f, AngleUnit.Degree));
+            Keyframes nudge = new Keyframes()
+                .At(0f, f => f.Opacity(0f).TranslateX(-30f))
+                .At(1f, f => f.Opacity(1f).TranslateX(0f));
+            card.Play(nudge, 0.4f);
+            scene.Clock.Advance(0.2f);
+            Assert.That(TestScene.Opacity(card), Is.Not.EqualTo(0.5f), "the animation drives opacity while it runs");
+
+            scene.Clock.Settle();
+            Assert.That(card.style.opacity.keyword, Is.EqualTo(StyleKeyword.Undefined), "fill none must not wipe an inline opacity");
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.5f));
+            Assert.That(TestScene.TranslateX(card), Is.EqualTo(10f));
+            Assert.That(TestScene.TranslateY(card), Is.EqualTo(20f));
+            Assert.That(TestScene.Rotate(card), Is.EqualTo(15f).Within(Tolerance), "channels the animation does not drive are untouched");
+        }
+
+        [Test]
+        public void FillNoneAfterAnOverwrittenAnimationRestoresTheValueFromBeforeBoth()
+        {
+            TestScene scene = new TestScene();
+            VisualElement card = scene.Add("card");
+            card.style.opacity = 0.4f;
+            Keyframes blink = new Keyframes().At(0f, f => f.Opacity(0f)).At(1f, f => f.Opacity(1f));
+            card.Play(blink, 1f);
+            scene.Clock.Advance(0.5f);
+            card.Play(blink, 0.4f);
+            scene.Clock.Settle();
+            Assert.That(TestScene.Opacity(card), Is.EqualTo(0.4f), "the second animation's start value was the first one's frame, not the underlying value");
+
+            VisualElement plain = scene.Add("plain");
+            plain.Play(blink, 0.4f);
+            scene.Clock.Settle();
+            Assert.That(TestScene.OpacityInline(plain), Is.False, "with no inline value the element returns to its USS");
+        }
+
         [TestCase(0.0, 0f)]
         [TestCase(0.25, 0.5f)]
         [TestCase(0.5, 1f)]

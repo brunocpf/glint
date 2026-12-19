@@ -26,6 +26,31 @@ namespace BrunoCPF.Glint
 
         internal Motion? Live => _motion != null && _motion.Version == _version ? _motion : null;
 
+        /// <summary>
+        /// The motion's playback rate: 2 plays twice as fast, 0.5 half as fast, 0 holds it. Changing it keeps the motion's
+        /// place (it does not restart), like the Web Animations <c>playbackRate</c>; it combines with its group's and clock's
+        /// <c>TimeScale</c>. Defaults to 1. Has no effect on a sequence or a <c>Stagger</c> handle (they follow their
+        /// children; give those a <see cref="GlintGroup"/> instead). An inactive handle reads 1 and ignores writes.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">GL0152: the value is negative or not finite.</exception>
+        public float TimeScale
+        {
+            get => Live?.TimeScale ?? 1f;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), GlintErrors.Format("GL0152", "A motion's TimeScale must be finite and zero or more."));
+                }
+
+                Motion? motion = Live;
+                if (motion != null)
+                {
+                    motion.TimeScale = value;
+                }
+            }
+        }
+
         /// <summary>Stops the motion where it is. Inline styles stay as last written; <c>OnComplete</c> does not run; awaiters resume.</summary>
         public void Cancel() => Live?.Finish(false);
 

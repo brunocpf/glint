@@ -64,7 +64,7 @@ namespace BrunoCPF.Glint
                 }
             }
 
-            StyleChannels.Write(target, Channels, _values);
+            WriteStyle(target, _values);
         }
 
         protected override void OnEnd(bool completed)

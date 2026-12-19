@@ -6,16 +6,18 @@
 - `element.FadeIn()` / `FadeOut()`: 0.2 s fades on the shared clock, no setup.
 - `element.Animate(seconds).Opacity(0f, 1f).TranslateY(16f, 0f).Ease(...).Delay(...)`: fluent tween over inline style; starts on the next step; awaitable; converts to `MotionHandle`.
 - `new Keyframes().At(offset, f => f.Scale(0.8f), ease)` and `element.Play(keyframes, seconds, fill: Fill.Both)`: CSS @keyframes with per-segment easing.
+- Start partway with a negative delay (`Play(..., delay: -0.5f)`, `.Delay(-0.5f)`), as CSS `animation-delay`; change a running motion's speed without restarting it with `handle.TimeScale = 2f` (or `.TimeScale(2f)`).
+- Several animations on one element layer like a CSS `animation` list: per channel the latest-started shows, the one below shows again when it ends; replaying the same `Keyframes` restarts it; a forwards fill keeps covering.
 - `GlintMotion.Tween(from, to, seconds, v => ...)`, `new Transition(seconds, ease, apply).Set(target)`: value motion and retargeting transitions.
 - `GlintMotion.Sequence().Then(...).With(...)`, `elements.Stagger(interval, (el, i) => ...)`.
 - `Easing.Parse("cubic-bezier(.2,.8,.2,1)")`, `CubicBezier.Css(...)`, `new Steps(4, StepPosition.JumpEnd)`, `Ease.Out`.
-- `GlintMotion.Clock` (stepped in Play mode, players and Edit mode), `GlintMotion.Clock.Group("battle").Paused`, clock-wide `GlintMotion.Clock.Paused` / `TimeScale`, scrubbing with `group.Seek(time)` (+ `group.Rebuild` for backward, `sequence.In(group)`), `GlintMotion.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
+- `GlintMotion.Clock` (stepped in Play mode, players and Edit mode), `GlintMotion.Clock.Group("battle").Paused`, clock-wide `GlintMotion.Clock.Paused` / `TimeScale`, scrubbing with `group.Seek(time)` (`group.Time` is the group's own time) (+ `group.Rebuild` for backward, `sequence.In(group)`), `GlintMotion.Clock.ReducedMotion`, `.Reduced(Reduced.Keep)`.
 - `GlintClock.Manual()`, `root.SetGlintClock(clock)`, `clock.Advance(seconds)`, `clock.Settle()`, `clock.Describe()`: deterministic stepping for tests and captures.
 
 ## Rules for agents
 - Drive all UI motion from a Glint clock; never read `Time.deltaTime` in UI code.
 - Use a manual clock in tests and captures, and advance it explicitly.
-- Default fill clears inline style at the end; use `Fill.Forwards` to keep an end state.
+- Default fill returns to the underlying value (inline style set before the motion, else USS) at the end; use `Fill.Forwards` to keep an end state.
 - The static entry class is `GlintMotion`, not `Glint`.
 - Motions on an element that leaves its panel are cancelled, as in CSS; awaiters resume.
 - Errors have codes (GL01xx); see Documentation~/errors.md.
@@ -25,3 +27,5 @@
 - [Agent guide with API table](Documentation~/AGENTS.md)
 - [Error codes](Documentation~/errors.md)
 - [Recipes](Documentation~/recipes/README.md)
+- [AI assistance disclosure](Documentation~/ai-disclosure.md)
+- Gallery sample (Samples~/Gallery, Package Manager > Samples): one screen showing FadeIn, Animate, Keyframes, Stagger, Sequence and Transition.
