@@ -40,7 +40,8 @@ namespace BrunoCPF.Glint.StoreMedia
 
         /// <summary>
         /// Batch-mode entry: <c>-executeMethod BrunoCPF.Glint.StoreMedia.LiteMediaRunner.RenderFromCommandLine
-        /// -mediaOut &lt;folder&gt; [-mediaShots name,name|all]</c>. Quits with 0 when every shot rendered.
+        /// -mediaOut &lt;folder&gt; [-mediaShots name,name|all] [-mediaScale n]</c>: n is the render scale (default 2; 3 makes
+        /// the 640 x 360 scenes 1920 x 1080 for store screenshots). Quits with 0 when every shot rendered.
         /// </summary>
         public static void RenderFromCommandLine()
         {
@@ -50,6 +51,8 @@ namespace BrunoCPF.Glint.StoreMedia
             string output = o >= 0 ? args[o + 1] : throw new ArgumentException("-mediaOut <folder> is required");
             SessionState.SetString(JobKey, Path.GetFullPath(output) + "|" + (s >= 0 ? args[s + 1] : "all"));
             SessionState.SetString(JobKey + ".State", "pending");
+            int k = Array.IndexOf(args, "-mediaScale");
+            SessionState.SetInt(JobKey + ".Scale", k >= 0 ? int.Parse(args[k + 1], System.Globalization.CultureInfo.InvariantCulture) : 2);
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
         }
@@ -118,11 +121,12 @@ namespace BrunoCPF.Glint.StoreMedia
                     File.Delete(old);
                 }
 
-                var target = new RenderTexture(shot.Width * 2, shot.Height * 2, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                int scale = SessionState.GetInt(JobKey + ".Scale", 2);
+                var target = new RenderTexture(shot.Width * scale, shot.Height * scale, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
                 target.Create();
                 PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
                 settings.scaleMode = PanelScaleMode.ConstantPixelSize;
-                settings.scale = 2; // rendered at 2x, downscaled by ffmpeg for clean edges
+                settings.scale = scale; // 2x by default, downscaled by ffmpeg for clean edges
                 settings.forceGammaRendering = true;
                 settings.clearColor = true;
                 settings.colorClearValue = Color.black;

@@ -103,8 +103,8 @@ namespace BrunoCPF.Glint.StoreMedia
             var trail = new Transition(0.5f, Ease.InOut, v => trailBar.style.width = Length.Percent(v), health) { Clock = clock, Delay = 0.35f };
             fill.Jump(health);
             trail.Jump(health);
-            card.style.opacity = 0;
-            badge.style.opacity = 0;
+            // Like the sample, the card and badge start as laid out: with Fill.None (the default) a motion returns its element
+            // to the inline value set before it, so hiding them here would hide them again once their motions end.
             foreach (VisualElement item in list.Children())
             {
                 item.style.opacity = 0;
