@@ -116,7 +116,9 @@ namespace BrunoCPF.Glint
                 return;
             }
 
-            double active = Elapsed - Delay;
+            // Up to Epsilon before the delay ends counts as its end, so this can be just below zero; unclamped, that would be
+            // the end of an iteration before the first one.
+            double active = Math.Max(0d, Elapsed - Delay);
             if (jump || IsPastEnd(active))
             {
                 ApplyAt(EndProgress(active));

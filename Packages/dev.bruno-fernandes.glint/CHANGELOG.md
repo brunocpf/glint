@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A delayed motion could show its last value for one frame when its delay ended, before starting from the first, if
+  frame times added up to just short of the delay (common at 50 or 100 fps and with uneven frames).
+
 ## [1.0.0] - 2026-12-18
 
 First release. Deterministic, code-first motion for UI Toolkit with CSS semantics. Requires Unity 6000.7 or newer

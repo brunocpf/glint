@@ -128,6 +128,29 @@ namespace BrunoCPF.Glint.Tests
             Assert.That(TestScene.Opacity(toast), Is.EqualTo(0f));
         }
 
+        /// <summary>
+        /// A delay that ends within the clock's rounding tolerance after a step must show the first value, as CSS does. It
+        /// showed the last one for a frame: the time since the delay came out just below zero, one iteration back.
+        /// </summary>
+        [Test]
+        public void ADelayedMotionStartsAtItsFirstValueWhateverTheRounding([Values(1, -1)] int loops)
+        {
+            const float FrameAt50 = 0.02f;
+            for (int frames = 1; frames <= 100; frames++)
+            {
+                GlintClock clock = GlintClock.Manual();
+                float first = -1f;
+                int seen = 0;
+                clock.Tween(0f, 1f, 0.3f, v => first = seen++ == 0 ? v : first).Ease(Easing.Linear).Delay(frames / 50f).Loop(loops);
+                for (int i = 0; i < frames + 1; i++)
+                {
+                    clock.Step(FrameAt50);
+                }
+
+                Assert.That(first, Is.InRange(0f, (FrameAt50 / 0.3f) + Tolerance), "delay of " + frames + " frames");
+            }
+        }
+
         [Test]
         public void ReducedKeepPlaysNormally()
         {
